@@ -26,17 +26,23 @@ export function QuoteForm({ d, plan, done }: { d: Db; plan: Plan; done: () => vo
   return <form className="form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: string) => String(f.get(k)).trim(); if (act(x => { x.plans.find(p => p.id === plan.id)!.quotes.push({ id: uid(), by: d.me, said: g('said'), text: g('text'), ctx: g('ctx') }) })) { toast('Frase guardada'); done() } }}>
     <p>En {plan.title}</p><Field label="La frase"><textarea name="text" required rows={2} maxLength={200} autoFocus /></Field><Field label="¿Quién la dijo?"><select name="said">{d.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field><Field label="Contexto, para entenderla en diez años"><input name="ctx" maxLength={140} /></Field><button className="btn">Guardar frase</button></form>
 }
-export function Chapter({ p, d }: { p: Plan; d: Db }) {
-  const [view, setView] = useState(-1), [q, setQ] = useState(false), [who, setWho] = useState(false), upd = (f: (x: Plan) => void) => act(x => f(x.plans.find(y => y.id === p.id)!))
-  return <article className="dark chapter"><div className="cover"><Cover p={p} /><div><span>{fmt(p.date)}</span><h1>{p.title}</h1></div></div>
-    {p.desc && <p className="lead">{p.desc}</p>}<div className="seats"><People ids={going(p)} d={d} />{canEdit(p, d) && <button className="lnk" onClick={() => setWho(true)}>Quién estuvo</button>}</div>
+/** Fotos y frases de un plan, antes o después de hacerlo. */
+export function Moments({ p, d }: { p: Plan; d: Db }) {
+  const [view, setView] = useState(-1), [q, setQ] = useState(false), upd = (f: (x: Plan) => void) => act(x => f(x.plans.find(y => y.id === p.id)!))
+  return <div className="moments">
     <h2>Fotos</h2><div className="grid">{p.photos.map((f, i) => <button key={f.id} onClick={() => setView(i)} aria-label={`Abrir foto ${i + 1}`}><Pic p={f} /></button>)}<label className="add">Añadir fotos<input type="file" accept="image/*" multiple onChange={e => { void addPhotos(e.target.files, p.id, d.me); e.target.value = '' }} /></label></div>
     <h2>Frases célebres</h2>{p.quotes.map(x => <blockquote key={x.id}><p>{x.text}</p><footer>{nameOf(d, x.said)}{x.ctx && '. ' + x.ctx}{(x.by === d.me || x.said === d.me) && <button className="lnk" onClick={() => upd(y => { y.quotes = y.quotes.filter(z => z.id !== x.id) })}>Quitar</button>}</footer></blockquote>)}<button className="btn alt" onClick={() => setQ(true)}>Añadir una frase</button>
+    {q && <Sheet title="Frase célebre" onClose={() => setQ(false)}><QuoteForm d={d} plan={p} done={() => setQ(false)} /></Sheet>}
+    {view >= 0 && p.photos[view] && <Viewer p={p} d={d} start={view} close={() => setView(-1)} />}</div>
+}
+export function Chapter({ p, d }: { p: Plan; d: Db }) {
+  const [who, setWho] = useState(false), upd = (f: (x: Plan) => void) => act(x => f(x.plans.find(y => y.id === p.id)!))
+  return <article className="dark chapter"><div className="cover"><Cover p={p} /><div><span>{fmt(p.date)}</span><h1>{p.title}</h1></div></div>
+    {p.desc && <p className="lead">{p.desc}</p>}<div className="seats"><People ids={going(p)} d={d} />{canEdit(p, d) && <button className="lnk" onClick={() => setWho(true)}>Quién estuvo</button>}</div>
+    <Moments p={p} d={d} />
     <h2>Lo mejor del día</h2><Comments list={p.best} d={d} label="Tu momento favorito" add={t => upd(x => { x.best.push({ id: uid(), by: d.me, text: t }) })} del={k => upd(x => { x.best = x.best.filter(c => c.id !== k) })} />
     {canEdit(p, d) && <p className="stack" style={{ marginTop: 24 }}><a className="btn alt" href={'#/editar/' + p.id}>Editar capítulo</a></p>}
-    {q && <Sheet title="Frase célebre" onClose={() => setQ(false)}><QuoteForm d={d} plan={p} done={() => setQ(false)} /></Sheet>}
-    {who && <Sheet title="Quién estuvo" onClose={() => setWho(false)}><div className="who">{d.members.map(m => { const on = p.rsvp[m.id] === 'si'; return <button key={m.id} aria-pressed={on} onClick={() => upd(x => { x.rsvp[m.id] = on ? 'no' : 'si' })}><Avatar m={m} />{m.name}</button> })}</div></Sheet>}
-    {view >= 0 && p.photos[view] && <Viewer p={p} d={d} start={view} close={() => setView(-1)} />}</article>
+    {who && <Sheet title="Quién estuvo" onClose={() => setWho(false)}><div className="who">{d.members.map(m => { const on = p.rsvp[m.id] === 'si'; return <button key={m.id} aria-pressed={on} onClick={() => upd(x => { x.rsvp[m.id] = on ? 'no' : 'si' })}><Avatar m={m} />{m.name}</button> })}</div></Sheet>}</article>
 }
 function Viewer({ p, d, start, close }: { p: Plan; d: Db; start: number; close: () => void }) {
   const [i, setI] = useState(start), [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null), f = p.photos[Math.min(i, p.photos.length - 1)]

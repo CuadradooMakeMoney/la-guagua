@@ -14,7 +14,7 @@ import { Answer, Avatar, Field, Seats, Sheet, go, nameOf, useHash } from './ui'
 import { IdeaForm, PlanForm, PlanPage, PlanRow, Plans } from './plans'
 import { Chapter, MapPage, Memories, QuoteForm, Recap, Stamps, addPhotos } from './memories'
 import { Account, Gate } from './access'
-import { DRAW_MONTHS, KIND, MONTHS, act, cloud, daysTo, fmt, going, isDone, lived, reset, toast, today, upcoming, useDb, useToast, visible } from './store'
+import { DRAW_MONTHS, KIND, MONTHS, act, canEdit, cloud, daysTo, fmt, going, isDone, lived, reset, toast, today, upcoming, useDb, useToast, visible } from './store'
 import { zoneOfMonth } from './geo'
 
 function Home({ d, play }: { d: Db; play: () => void }) {
@@ -25,6 +25,7 @@ function Home({ d, play }: { d: Db; play: () => void }) {
       : d.view === 'final' ? <div className="empty big"><h1>Fin de trayecto</h1><p>Vista de ejemplo, con un 2027 inventado.</p><button className="btn" onClick={play}>Volver a recorrer el año</button></div>
         : <div className="empty big"><h1>No hay nada previsto</h1><p>{l.length ? daysTo(l.at(-1)!.date) < -1 ? `Llevamos ${-daysTo(l.at(-1)!.date)} días sin plan.` : 'El último está recién hecho.' : 'El primero puede ser algo sencillo.'}{d.ideas.length > 0 && ' ¿Y si sale alguna de estas?'}</p>{d.ideas.slice(0, 3).map(i => <a key={i.id} href={'#/nuevo/' + i.id}>{i.title}</a>)}<a className="btn" href="#/nuevo">Proponer un plan</a></div>}
     {d.view === 'hoy' && <a className="month" href="#/planes/ano" style={{ background: z.color }}><span>{MONTHS[m - 1]}, zona {z.name.toLowerCase()}</span><b>{who ? `Conduce ${nameOf(d, who)}` : m === 7 || m === 8 ? 'Vía libre para todos' : 'Falta sortear quién conduce'}</b></a>}
+    {d.view === 'hoy' && visible(d).filter(x => x.date && x.date < today() && !isDone(x) && !['cancelado', 'aplazado', 'borrador'].includes(x.state) && canEdit(x, d)).slice(0, 2).map(x => <a key={x.id} className="month asked" href={'#/plan/' + x.id}><span>Ya ha pasado</span><b>¿Al final fuisteis a {x.title}?</b></a>)}
     {u.filter(x => x !== p).length > 0 && <><h2>Después</h2>{u.filter(x => x !== p).slice(0, 3).map(x => <PlanRow key={x.id} p={x} />)}</>}
     {last.length > 0 && <><h2>Últimos recuerdos</h2><div className="strip">{last.map(({ f, x }) => <a key={f.id} href={'#/plan/' + x.id} aria-label={x.title}><Pic p={f} /></a>)}</div></>}
     <h2>Nuestro 2027</h2><div className="sum">{([[y.length, 'planes vividos'], [new Set(y.map(x => x.muni)).size, 'municipios'], [y.filter(x => x.kind === 'grande').length, 'grandes planes']] as const).map(([a, b]) => <p key={b}><b>{a}</b>{b}</p>)}</div></>
@@ -45,10 +46,10 @@ function Profile({ d }: { d: Db }) {
     <button className="btn alt" onClick={() => { reset(); toast('Demo reiniciada'); go('') }}>Borrar mis pruebas y reiniciar</button></>}</>
 }
 function Add({ d, close }: { d: Db; close: () => void }) {
-  const cand = visible(d).filter(p => isDone(p) || p.date === today()).sort((a, b) => b.date.localeCompare(a.date)), [pid, setPid] = useState(cand[0]?.id), [q, setQ] = useState(false), p = cand.find(x => x.id === pid)
+  const now = today(), all = visible(d).filter(p => p.state !== 'cancelado' && p.state !== 'borrador'), past = all.filter(p => isDone(p) || (p.date && p.date <= now)).sort((a, b) => b.date.localeCompare(a.date)), cand = [...past, ...all.filter(p => !past.includes(p)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'))], [pid, setPid] = useState(cand[0]?.id), [q, setQ] = useState(false), p = cand.find(x => x.id === pid)
   if (q && p) return <Sheet title="Frase célebre" onClose={close}><QuoteForm d={d} plan={p} done={() => { close(); go('plan/' + p.id) }} /></Sheet>
-  return <Sheet title="Añadir" onClose={close}><div className="adds">{p && <><label>Fotos<small>De la excursión</small><input type="file" accept="image/*" multiple onChange={async e => { await addPhotos(e.target.files, p.id, d.me); close(); go('plan/' + p.id) }} /></label><button onClick={() => setQ(true)}>Frase<small>Antes de que se olvide</small></button></>}<a href="#/idea" onClick={close}>Idea<small>En diez segundos</small></a><a href="#/nuevo" onClick={close}>Plan<small>Con fecha o sin ella</small></a></div>
-    {p && <Field label="Fotos y frases se guardan en"><select value={pid} onChange={e => setPid(e.target.value)}>{cand.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>}</Sheet>
+  return <Sheet title="Añadir" onClose={close}><div className="adds">{p && <><label>Fotos<small>De cualquier plan</small><input type="file" accept="image/*" multiple onChange={async e => { await addPhotos(e.target.files, p.id, d.me); close(); go('plan/' + p.id) }} /></label><button onClick={() => setQ(true)}>Frase<small>Antes de que se olvide</small></button></>}<a href="#/idea" onClick={close}>Idea<small>En diez segundos</small></a><a href="#/nuevo" onClick={close}>Plan<small>Con fecha o sin ella</small></a></div>
+    {p && <Field label="Fotos y frases se guardan en"><select value={pid} onChange={e => setPid(e.target.value)}>{cand.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>}{!p && <p className="muted">Las fotos y las frases se guardan dentro de un plan. Crea el primero y aparecerán aquí.</p>}</Sheet>
 }
 // popover: así se ve también por encima de las ventanas modales
 const Toast = ({ t }: { t: string }) => <div className="toast" role="status" popover="manual" ref={e => { if (e && !e.matches(':popover-open')) e.showPopover() }}>{t}</div>

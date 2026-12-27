@@ -6,6 +6,7 @@ import { DRAW_MONTHS, KIND, MONTHS, STATE, act, calendar, canDraw, canEdit, clou
 import { MUNIS, ZONES, zoneOfMonth } from './geo'
 import { blank } from './seed'
 import { upload } from './cloud'
+import { Moments } from './memories'
 
 export const PlanRow = ({ p }: { p: Plan }) => <a className={'prow ' + p.kind} href={'#/plan/' + p.id}><div className="thumb"><Cover p={p} /></div><div><small>{p.date ? short(p.date) : STATE[p.state]}</small><b>{p.title}</b><span>{KIND[p.kind]}, {p.muni}</span></div></a>
 
@@ -92,7 +93,8 @@ export function PlanPage({ p, d }: { p: Plan; d: Db }) {
     {p.steps.length > 0 && <section><h2>El recorrido</h2><ol className="route">{p.steps.map((s, i) => <li key={i}><b>{s.t}</b>{s.x}</li>)}</ol></section>}
     <dl>{([['Punto de encuentro', p.meet], ['Precio por persona', p.cost], ['Qué llevar', p.bring], ['Plan B', p.planB], ['Permisos', p.permit]] as const).filter(x => x[1]).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
     {safe(p.link) && <a className="lnk" href={safe(p.link)} target="_blank" rel="noreferrer">Abrir enlace del plan</a>}
-    <section className="stack"><a className="btn" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a><button className="btn alt" onClick={() => copy(text)}>Copiar resumen</button>{p.date && <button className="btn alt" onClick={() => calendar(p)}>Añadir a mi calendario</button>}{mine && <><a className="btn alt" href={'#/editar/' + p.id}>Editar plan</a>
+    <Moments p={p} d={d} />
+    <section className="stack" style={{ marginTop: 28 }}><a className="btn" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a><button className="btn alt" onClick={() => copy(text)}>Copiar resumen</button>{p.date && <button className="btn alt" onClick={() => calendar(p)}>Añadir a mi calendario</button>}{mine && <><a className="btn alt" href={'#/editar/' + p.id}>Editar plan</a>
       <button className="btn alt" onClick={() => { if (!p.date) return toast('Primero ponle fecha'); upd(q => { q.state = 'realizado' }); toast('Ya es un recuerdo') }}>Ya lo hemos hecho</button></>}</section></article>
 }
 const SCENES = [['monte', 'Monte'], ['mar', 'Mar'], ['teide', 'Teide'], ['pueblo', 'Pueblo'], ['drago', 'Drago'], ['noche', 'Noche']] as const
