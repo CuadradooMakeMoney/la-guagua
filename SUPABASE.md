@@ -13,4 +13,4 @@ La clave **secret** no se usa nunca: ni en la app, ni en un chat, ni en el códi
 - Un proyecto gratuito se pausa si pasa una semana sin uso. Se reactiva desde su panel.
 - El plan gratuito no hace copias. Una vez al mes: Perfil › Descargar todo.
 - Contraseña olvidada: Perfil › El grupo › Nueva invitación. Conserva sus planes y fotos.
-- Invitación de administrador caducada antes de usarla: hay que generar otra desde SQL Editor.
+- Quien administra no puede entrar: ejecutar `supabase/recuperar-admin.sql` en SQL Editor y abrir el enlace que sale.
