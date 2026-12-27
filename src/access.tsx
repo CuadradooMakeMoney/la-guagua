@@ -13,8 +13,10 @@ function Form({ send, label, fresh, children }: { send: (mail: string, pass: str
     {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={wait}>{wait ? 'Un momento…' : label}</button>{children}</form>
 }
 function Invitation({ token }: { token: string }) {
-  const [name, setName] = useState<string | null | undefined>()
-  useEffect(() => { invited(token).then(setName, () => setName(null)) }, [token])
+  const [name, setName] = useState<string | null | undefined>(), [off, setOff] = useState(false), [n, again] = useState(0)
+  useEffect(() => { let on = true; setName(undefined); setOff(false); invited(token).then(x => { if (on) setName(x) }, () => { if (on) setOff(true) }); return () => { on = false } }, [token, n])
+  // un fallo de red no dice nada sobre la invitación
+  if (off) return <Door><p>No hay conexión. Prueba otra vez.</p><button className="btn" onClick={() => again(n + 1)}>Probar otra vez</button></Door>
   if (name === undefined) return <Door><p>Mirando tu invitación…</p></Door>
   if (!name) return <Door><p>Esta invitación no vale, ha caducado o ya se ha usado. Pide otra en el grupo.</p><a className="btn alt" href="#/">Ya tengo cuenta</a></Door>
   return <Door><p>Hola, {name}. Tienes sitio guardado.</p><Form fresh label="Subirme" send={async (a, b) => { const r = await join(token, a, b); if (!r) go(''); return r }}><p className="muted" style={{ marginTop: 14 }}>Después añade la app a tu pantalla de inicio. En iPhone te pedirá entrar una vez más con este correo.</p></Form></Door>

@@ -96,12 +96,14 @@ export async function start() {
 }
 export async function login(email: string, password: string) {
   const { error } = await sb.auth.signInWithPassword({ email, password })
+  if (error?.status === 0) return 'No hay conexión. Prueba otra vez.'
   if (error) return error.code === 'invalid_credentials' ? 'El correo o la contraseña no coinciden.' : 'No se ha podido entrar. Prueba otra vez.'
   setStatus('loading'); await refresh(); return ''
 }
 export const invited = async (token: string) => { const { data, error } = await sb.rpc('check_invite', { token }); if (error) throw error; return data as string | null }
 export async function join(token: string, email: string, password: string) {
   const { data, error } = await sb.auth.signUp({ email, password, options: { data: { invite: token } } })
+  if (error?.status === 0) return 'No hay conexión. Prueba otra vez.'
   if (error) return error.code === 'weak_password' ? 'Usa una contraseña más larga.' : error.code === 'user_already_exists' ? 'Ese correo ya tiene cuenta. Entra con ella.' : error.code === 'email_address_invalid' ? 'Ese correo no es válido.' : 'La invitación no vale o ya se ha usado. Pide otra.'
   if (!data.session) return 'Cuenta creada, pero falta desactivar «Confirm email» en Supabase para poder entrar.'
   setStatus('loading'); await refresh(); return ''
