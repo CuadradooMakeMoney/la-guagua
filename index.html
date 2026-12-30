@@ -53,7 +53,7 @@ body{margin:0;background:#0f4b3c}
   function rueda(){if(rodando)return;rodando=1;box.classList.add('va');setTimeout(acaba,2300)}
   window.guaguaLista=function(){listo=1;sigue()}
   box.onclick=function(){corta=1;acaba()}
-  try{vista=sessionStorage.getItem('guagua-entrada');sessionStorage.setItem('guagua-entrada','1')}catch(e){}
+  try{vista=!/[?&]demo/.test(location.search)&&sessionStorage.getItem('guagua-entrada');sessionStorage.setItem('guagua-entrada','1')}catch(e){}
   if(vista||calma){corta=1;box.classList.add('quieta');setTimeout(acaba,vista?350:900)}
   else{Promise.all([].map.call(box.querySelectorAll('img'),function(i){return i.decode()})).then(rueda,rueda);setTimeout(rueda,3000)}
   setTimeout(function(){listo=1;acaba()},15000)
