@@ -88,3 +88,5 @@ h2{font-size:29px;margin:38px 0 14px}
 @media(max-width:350px){.bar svg{width:42px;height:42px}}
 .answer:has([aria-pressed=true]) .si:not([aria-pressed=true]){background:var(--bg);border-color:var(--line);color:var(--ink)}
 @media(min-width:561px){.why{width:560px;margin:0 auto}.why::backdrop{background:#04100c}}
+
+.como{margin:0 20px 18px;font-size:15px;line-height:1.45;opacity:.72}
