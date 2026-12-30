@@ -4,7 +4,7 @@ export type State = 'borrador' | 'propuesto' | 'sin-fecha' | 'planificando' | 'c
 export type Rsvp = 'si' | 'quiza' | 'no'
 export type Look = 'inicial' | 'volcan'
 export type SceneKey = 'drago' | 'mar' | 'monte' | 'teide' | 'pueblo' | 'noche' | 'kayak' | 'playa' | 'vivac' | 'carnaval' | 'guagua' | 'juntos'
-  | 'festival' | 'disco' | 'romeria' | 'cumple' | 'asadero' | 'rural' | 'juegos' | 'tapas' | 'deporte' | 'barranquismo' | 'parapente' | 'karts' | 'barco' | 'acuatico' | 'ferry' | 'navidad'
+  | 'festival' | 'disco' | 'romeria' | 'cumple' | 'asadero' | 'rural' | 'juegos' | 'tapas' | 'deporte' | 'barranquismo' | 'parapente' | 'karts' | 'barco' | 'acuatico' | 'ferry' | 'navidad' | 'correr'
 
 export interface Member { id: string; name: string; color: string; away: number[]; admin?: boolean; active?: boolean; joined?: boolean; photo?: string; photoPath?: string }
 export interface Step { t: string; x: string }

@@ -8,7 +8,7 @@ export const WORLD: Record<SceneKey, [string, string, number]> = {
   kayak: ['kayak', 'Kayak', 82], playa: ['playa', 'Playa', 66], carnaval: ['carnaval', 'Fiesta', 66], drago: ['calle', 'Pueblo', 62], juntos: ['dentro', 'Juntos', 78], guagua: ['guagua', 'La Guagua', 70],
   festival: ['festival', 'Festival', 50], disco: ['disco', 'Discoteca', 45], romeria: ['romeria', 'Romería', 60], cumple: ['cumple', 'Cumpleaños', 62], asadero: ['asadero', 'Asadero', 55], rural: ['rural', 'Casa rural', 78],
   juegos: ['juegos', 'Juegos y pelis', 50], tapas: ['tapas', 'Tapas', 48], deporte: ['deporte', 'Deporte', 60], barranquismo: ['barranquismo', 'Barranquismo', 72], parapente: ['parapente', 'Parapente', 85], karts: ['karts', 'Karts', 64],
-  barco: ['barco', 'Barco', 45], acuatico: ['acuatico', 'Parque acuático', 70], ferry: ['ferry', 'Otra isla', 50], navidad: ['navidad', 'Navidad', 60],
+  barco: ['barco', 'Barco', 45], acuatico: ['acuatico', 'Parque acuático', 70], ferry: ['ferry', 'Otra isla', 50], navidad: ['navidad', 'Navidad', 60], correr: ['correr', 'Correr', 60],
 }
 export const World = ({ n, y = 60 }: { n: string; y?: number }) => <img className="scene" src={`./mundo/${n}.webp`} alt="" loading="lazy" decoding="async" style={{ objectPosition: `50% ${y}%` }} />
 /** `mini`: la versión ligera, para listas con muchas tarjetas. */

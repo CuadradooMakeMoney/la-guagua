@@ -19,7 +19,7 @@ export function Plans({ d, tab }: { d: Db; tab: string }) {
 }
 /** Puntos de partida: abren el formulario con el título y la portada puestos. */
 export const STARTERS: [SceneKey, string][] = [['mar', 'Un día de charco'], ['pueblo', 'Comida de guachinche'], ['monte', 'Ruta por el bosque'], ['teide', 'Atardecer en alto'], ['kayak', 'Mañana de kayak'], ['noche', 'Noche de acampada'], ['playa', 'Tarde de playa'], ['drago', 'Perdernos por un pueblo'], ['carnaval', 'Salir de fiesta'], ['juntos', 'Plan de casa'],
-  ['festival', 'Día de festival'], ['asadero', 'Asadero en el monte'], ['barco', 'Barco y ballenas'], ['rural', 'Finde de casa rural'], ['deporte', 'Partido de pádel o fútbol'], ['tapas', 'Tardeo de tapas'], ['barranquismo', 'Barranquismo y escalada'], ['disco', 'Noche de discoteca'],
+  ['correr', 'Salir a correr'], ['festival', 'Día de festival'], ['asadero', 'Asadero en el monte'], ['barco', 'Barco y ballenas'], ['rural', 'Finde de casa rural'], ['deporte', 'Partido de pádel o fútbol'], ['tapas', 'Tardeo de tapas'], ['barranquismo', 'Barranquismo y escalada'], ['disco', 'Noche de discoteca'],
   ['acuatico', 'Parque acuático'], ['juegos', 'Noche de juegos y pelis'], ['ferry', 'Escapada a otra isla'], ['romeria', 'Ir de romería'], ['parapente', 'Volar en parapente'], ['karts', 'Carrera de karts'], ['cumple', 'Fiesta de cumpleaños'], ['navidad', 'Navidad y Nochevieja']]
 export const Starters = ({ title }: { title: string }) => <section><h2>{title}</h2><div className="starters">{STARTERS.map(([k, t]) => <a key={k} href={'#/nuevo/~' + k}><Scene k={k} mini /><b>{t}</b></a>)}</div></section>
 function Next({ d }: { d: Db }) {
