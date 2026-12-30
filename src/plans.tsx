@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Db, Idea, Kind, Plan, SceneKey, State } from './types'
-import { Cover, Pic, Scene, WORLD, World, guess } from './art'
+import { Cover, Pic, Scene, WORLD, World } from './art'
+import { guess } from './palabras'
 import { Answer, Avatar, By, Field, People, Seats, Sheet, go, nameOf } from './ui'
 import { DRAW_MONTHS, KIND, MONTHS, STATE, act, calendar, canDraw, canEdit, cloud, copy, daysTo, draw, fmt, going, isDone, settle, short, shrink, summary, toast, uid, upcoming, visible, when } from './store'
 import { MUNIS, ZONES, locate, where, zoneOfMonth } from './geo'
@@ -17,8 +18,10 @@ export function Plans({ d, tab }: { d: Db; tab: string }) {
     {tab === 'ano' ? <Year d={d} /> : tab === 'ideas' ? <Ideas d={d} /> : <Next d={d} />}</>
 }
 /** Puntos de partida: abren el formulario con el título y la portada puestos. */
-export const STARTERS: [SceneKey, string][] = [['mar', 'Un día de charco'], ['pueblo', 'Comida de guachinche'], ['monte', 'Ruta por el bosque'], ['teide', 'Atardecer en alto'], ['kayak', 'Mañana de kayak'], ['noche', 'Noche de acampada'], ['playa', 'Tarde de playa'], ['drago', 'Perdernos por un pueblo'], ['carnaval', 'Salir de fiesta'], ['juntos', 'Plan de casa']]
-export const Starters = ({ title }: { title: string }) => <section><h2>{title}</h2><div className="starters">{STARTERS.map(([k, t]) => <a key={k} href={'#/nuevo/~' + k}><Scene k={k} /><b>{t}</b></a>)}</div></section>
+export const STARTERS: [SceneKey, string][] = [['mar', 'Un día de charco'], ['pueblo', 'Comida de guachinche'], ['monte', 'Ruta por el bosque'], ['teide', 'Atardecer en alto'], ['kayak', 'Mañana de kayak'], ['noche', 'Noche de acampada'], ['playa', 'Tarde de playa'], ['drago', 'Perdernos por un pueblo'], ['carnaval', 'Salir de fiesta'], ['juntos', 'Plan de casa'],
+  ['festival', 'Día de festival'], ['asadero', 'Asadero en el monte'], ['barco', 'Barco y ballenas'], ['rural', 'Finde de casa rural'], ['deporte', 'Partido de pádel o fútbol'], ['tapas', 'Tardeo de tapas'], ['barranquismo', 'Barranquismo y escalada'], ['disco', 'Noche de discoteca'],
+  ['acuatico', 'Parque acuático'], ['juegos', 'Noche de juegos y pelis'], ['ferry', 'Escapada a otra isla'], ['romeria', 'Ir de romería'], ['parapente', 'Volar en parapente'], ['karts', 'Carrera de karts'], ['cumple', 'Fiesta de cumpleaños'], ['navidad', 'Navidad y Nochevieja']]
+export const Starters = ({ title }: { title: string }) => <section><h2>{title}</h2><div className="starters">{STARTERS.map(([k, t]) => <a key={k} href={'#/nuevo/~' + k}><Scene k={k} mini /><b>{t}</b></a>)}</div></section>
 function Next({ d }: { d: Db }) {
   const u = upcoming(d), off = visible(d).filter(p => !isDone(p) && !u.includes(p))
   return <>{u.length ? <div className="posters">{u.map(p => <Poster key={p.id} p={p} d={d} />)}</div> : <div className="poster vacio"><World n="guagua" y={70} /><div><h3>La próxima parada la pones tú</h3><p>Todavía no hay nada previsto. Puede ser algo sencillo.</p></div></div>}
@@ -93,7 +96,7 @@ function CoverPicker({ now, set, d, photos = [] }: { now: Pick; set: (c: Pick) =
   const [busy, setBusy] = useState(false)
   return <div className="picker"><label className="btn">{busy ? 'Subiendo la foto…' : 'Subir una foto'}<input type="file" accept="image/*" disabled={busy} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); try { const src = await shrink(f); set({ ...now, cover: src, coverPath: cloud ? await upload(src, d.me) : undefined }) } catch { toast('No he podido subir esa foto. Prueba con otra.') } setBusy(false) }} /></label>
     {photos.length > 0 && <><p>Fotos de este plan</p><div>{photos.map(f => <button type="button" key={f.id} aria-label="Usar esta foto" aria-pressed={!!f.src && now.coverPath === f.path && now.cover === f.src} onClick={() => f.src ? set({ ...now, cover: f.src, coverPath: f.path }) : set({ art: f.art ?? now.art })}><Pic p={f} /></button>)}</div></>}
-    <p>O una escena</p><div>{(Object.keys(WORLD) as SceneKey[]).map(k => <button type="button" key={k} aria-pressed={!now.cover && now.art === k} onClick={() => set({ art: k })}><Scene k={k} /><span>{WORLD[k][1]}</span></button>)}</div></div>
+    <p>O una escena</p><div>{(Object.keys(WORLD) as SceneKey[]).map(k => <button type="button" key={k} aria-pressed={!now.cover && now.art === k} onClick={() => set({ art: k })}><Scene k={k} mini /><span>{WORLD[k][1]}</span></button>)}</div></div>
 }
 export function Hero({ p, d, edit, children, media }: { p: Plan; d: Db; edit: boolean; children: ReactNode; media?: ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -127,11 +130,11 @@ export function PlanPage({ p, d }: { p: Plan; d: Db }) {
 export function PlanForm({ d, id, ideaId }: { d: Db; id?: string; ideaId?: string }) {
   const old = d.plans.find(p => p.id === id), idea = d.ideas.find(i => i.id === ideaId), start = STARTERS.find(x => '~' + x[0] === ideaId)
   const [p] = useState<Plan>(() => old ?? { ...blank(), org: [d.me], by: d.me, ideaId: idea?.id, title: idea?.title ?? start?.[1] ?? '', desc: idea?.note ?? '', place: idea?.muni ?? '', muni: '', link: idea?.link ?? '' }), [more, setMore] = useState(!!old), [title, setTitle] = useState(p.title), [loc, setLoc] = useState(p.place || p.muni)
-  const first = p.place || p.muni, [pick, setPick] = useState<Pick | null>(old ? { cover: p.cover, coverPath: p.coverPath, art: p.art } : start ? { art: start[0] } : null), [choose, setChoose] = useState(false), look = pick ?? { art: guess(title + ' ' + loc) }, found = loc.trim() === first ? p.muni || locate(loc) : locate(loc)
+  const first = p.place || p.muni, [pick, setPick] = useState<Pick | null>(old ? { cover: p.cover, coverPath: p.coverPath, art: p.art } : start ? { art: start[0] } : null), [choose, setChoose] = useState(false), look = pick ?? { art: guess(title, loc) }, found = loc.trim() === first ? p.muni || locate(loc) : locate(loc)
   const [mode, setMode] = useState<'dia' | 'voto' | 'no'>(p.votes.length ? 'voto' : old && !p.date ? 'no' : 'dia'), [opts, setOpts] = useState<string[]>(() => { const v = p.votes.map(x => x.date); return [...v, ...Array(Math.max(0, 2 - v.length)).fill('')] })
   return <form className="form" onSubmit={e => {
     e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: keyof Plan) => f.has(k) ? String(f.get(k)).trim() : String(p[k] ?? '')
-    const place = String(f.get('place')).trim(), muni = place === first && p.muni ? p.muni : locate(place) || (place ? String(f.get('muni') ?? '') : ''), art = pick?.art ?? guess(g('title') + ' ' + place)
+    const place = String(f.get('place')).trim(), muni = place === first && p.muni ? p.muni : locate(place) || (place ? String(f.get('muni') ?? '') : ''), art = pick?.art ?? guess(g('title'), place)
     const dates = mode === 'voto' ? [...new Set(opts.filter(Boolean))].sort() : [], date = mode === 'dia' ? g('date') : '', state = g('state') as State
     if (mode === 'voto' && dates.length < 2) return toast('Pon al menos dos fechas distintas para votar')
     const n: Plan = { ...p, id: p.id || uid(), title: g('title'), kind: g('kind') as Kind, date, time: g('time'), muni, place, org: f.getAll('org').map(String), min: Math.min(10, Math.max(1, +g('min') || 4)), desc: g('desc'), cost: g('cost'), meet: g('meet'), bring: g('bring'), planB: g('planB'), permit: g('permit'), link: g('link'), art, cover: pick?.cover, coverPath: pick?.coverPath, state: !date && ['planificando', 'confirmado'].includes(state) ? 'sin-fecha' : date && state === 'sin-fecha' ? 'planificando' : state,

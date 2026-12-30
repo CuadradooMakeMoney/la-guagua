@@ -1,0 +1,18 @@
+// Lo que se escribe al crear un plan → la portada que debe salir. Se ejecuta con: node --test tests/palabras.test.mjs
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { guess } from '../src/palabras.ts'
+const CASOS = {
+  festival: 'Festival|Festival en la playa|Concierto de Quevedo|Música en directo|DJ en el puerto|Festivales|Comprar entradas|Rave', disco: 'Discoteca|Noche de discoteca|Salir de noche|Copas en La Laguna|Bailar salsa|Pub|Unas copas|reggaetón',
+  romeria: 'Romería de Tegueste|Baile de magos|Ir de magos|Parranda|San Benito|Tocar el timple', cumple: 'Cumpleaños de Marta|Cumple|Fiesta sorpresa|Tarta y velas|Cumple en casa rural|Fiesta de cumpleaños', carnaval: 'Carnaval|Salir de fiesta|Fiesta|Disfraces|Verbena|Boda|Fiestón',
+  asadero: 'Asadero|Chuletada|BBQ|Barbacoa en casa|Picnic en Las Raíces|Tenderete|Asadero en la playa|Carne y papas', rural: 'Casa rural en Arico|Finde de casa rural|Fin de semana|Airbnb en el norte|Finca|Alquilar una casa|Finde', pueblo: 'Guachinche|Comida de grupo|Cena|Cata de vinos|Bodega|Almuerzo en Tacoronte',
+  juegos: 'Juegos de mesa|Noche de juegos|Noche de cine|Peli y manta|Catán|Pizza y Play|Escape room|Bolera|Plan de casa|Puzzle|Ver una película|Serie', tapas: 'Tapas|Ruta de la tapa|Tardeo|Brunch|Unas cañas|Cervezas en la plaza|Sushi|Pizzería|Terraceo|Desayuno|Bar nuevo|Café',
+  deporte: 'Pádel|Partido de fútbol|Vóley playa|Torneo de tenis|Pachanga|Club de pádel|Baloncesto|Correr la San Silvestre|Final de la Copa del Rey|Carrera popular', barranquismo: 'Barranquismo|Escalada en Arico|Tirolina|Rápel|Vía ferrata|Rocódromo', parapente: 'Parapente|Volar en Taucho|Paracaídas', karts: 'Karting|Karts|Carrera de coches|Quads|Buggys|Ruta en moto',
+  kayak: 'Kayak|Kayak en Los Gigantes|Paddle surf|Kayak con delfines', barco: 'Barco|Ver ballenas|Catamarán|Delfines|Excursión en barco|Velero|Motos de agua|Salir a pescar|Noche en barco', acuatico: 'Siam Park|Parque acuático|Aqualand|Toboganes|Piscina|Día de piscina', mar: 'Charco|Piscina natural|Snorkel|Buceo|Charco de La Laja|Chapuzón',
+  ferry: 'La Gomera|Viaje a El Hierro|Ferry a Gran Canaria|Escapada|Viaje|Vuelo a Lisboa|Lanzarote|Viajar', navidad: 'Navidad|Nochevieja|Cena de Navidad|Amigo invisible|Fin de año|Uvas|Reyes Magos|Cabalgata de Reyes',
+  vivac: 'Vivac|Vivac en el Teide|Dormir al raso', noche: 'Acampada|Camping|Ver las estrellas|Hoguera|Noche de San Juan|Perseidas', playa: 'Playa|Tarde de playa|Surf|Escapada a la playa|El Médano', monte: 'Ruta por Anaga|Senderismo|Bici|Montar a caballo|Barranco de Masca|Paseo|Excursión|Cueva del Viento',
+  teide: 'Teide|Atardecer|Ver la nieve|Amanecer en el Teide|Mirador|Viaje al Teide', drago: 'La Laguna|Garachico|Museo|Mercadillo|Un pueblo|Teatro', juntos: 'Karaoke|Vuelta a la isla|Vuelta en coche|En guagua', guagua: 'Quedada|Plan secreto|Marcos y Ana|Reunión|',
+}
+for (const [k, l] of Object.entries(CASOS)) test(k, () => { const mal = l.split('|').filter(t => guess(t) !== k).map(t => `${t} → ${guess(t)}`); assert.deepEqual(mal, []) })
+test('primero lo que se hace, después el sitio', () => { for (const [t, p, k] of [['Cena', 'Playa de las Teresitas', 'pueblo'], ['Festival', 'Playa de Las Vistas', 'festival'], ['Día juntos', 'Siam Park', 'acuatico'], ['Quedada', 'El Médano', 'playa'], ['Asadero', 'San Isidro', 'asadero'], ['Quedada', 'San Juan de la Rambla', 'drago'], ['Quedada', 'Casa de Pepe', 'juegos'], ['Quedada', '', 'guagua']]) assert.equal(guess(t, p), k, `${t} en ${p}`) })
+test('es rápido con textos largos', () => { const t = 'plan '.repeat(30); const a = performance.now(); for (let i = 0; i < 200; i++) guess(t, t); assert.ok(performance.now() - a < 1000) })

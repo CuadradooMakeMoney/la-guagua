@@ -6,12 +6,13 @@ import { COAST, ZONES, ZONE_POLY, path, project } from './geo'
 export const WORLD: Record<SceneKey, [string, string, number]> = {
   mar: ['charco', 'Charco', 72], monte: ['anaga', 'Bosque', 68], teide: ['teide', 'Atardecer', 66], pueblo: ['guachinche', 'Guachinche', 78], noche: ['acampada', 'Acampada', 78], vivac: ['vivac', 'Vivac', 50],
   kayak: ['kayak', 'Kayak', 82], playa: ['playa', 'Playa', 66], carnaval: ['carnaval', 'Fiesta', 66], drago: ['calle', 'Pueblo', 62], juntos: ['dentro', 'Juntos', 78], guagua: ['guagua', 'La Guagua', 70],
+  festival: ['festival', 'Festival', 50], disco: ['disco', 'Discoteca', 45], romeria: ['romeria', 'Romería', 60], cumple: ['cumple', 'Cumpleaños', 62], asadero: ['asadero', 'Asadero', 55], rural: ['rural', 'Casa rural', 78],
+  juegos: ['juegos', 'Juegos y pelis', 50], tapas: ['tapas', 'Tapas', 48], deporte: ['deporte', 'Deporte', 60], barranquismo: ['barranquismo', 'Barranquismo', 72], parapente: ['parapente', 'Parapente', 85], karts: ['karts', 'Karts', 64],
+  barco: ['barco', 'Barco', 45], acuatico: ['acuatico', 'Parque acuático', 70], ferry: ['ferry', 'Otra isla', 50], navidad: ['navidad', 'Navidad', 60],
 }
-const HINTS: [SceneKey, RegExp][] = [['vivac', /vivac|dormir|saco/], ['noche', /acampa|camping|estrella|noche|hoguera/], ['kayak', /kayak|barco|remo|paddle|delfin/], ['carnaval', /carnaval|fiesta|verbena|romeria|disfra|concierto|cumple/], ['pueblo', /guachinche|comida|cena|almuerzo|asadero|barbacoa|vino|bodega|comer/], ['mar', /charco|piscina natural|snorkel|buceo|caleton/], ['playa', /playa|surf|medano|teresitas|benijo/], ['monte', /anaga|bosque|ruta|sendero|laurisilva|barranco|caminata|monte/], ['teide', /teide|canadas|atardecer|mirador|cumbre|amanecer/], ['drago', /pueblo|casco|drago|laguna|orotava|garachico|icod/], ['juntos', /puzzle|juego|casa|peli|karaoke|cafe/]]
-/** Portada que mejor pega con lo que se ha escrito. */
-export const guess = (t: string): SceneKey => { const x = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return HINTS.find(h => h[1].test(x))?.[0] ?? 'guagua' }
 export const World = ({ n, y = 60 }: { n: string; y?: number }) => <img className="scene" src={`./mundo/${n}.webp`} alt="" loading="lazy" decoding="async" style={{ objectPosition: `50% ${y}%` }} />
-export function Scene({ k }: { k: SceneKey }) { const [n, , y] = WORLD[k] ?? WORLD.guagua; return <World n={n} y={y} /> }
+/** `mini`: la versión ligera, para listas con muchas tarjetas. */
+export function Scene({ k, mini }: { k: SceneKey; mini?: boolean }) { const [n, , y] = WORLD[k] ?? WORLD.guagua; return <World n={mini ? 'mini/' + n : n} y={y} /> }
 export const Pic = ({ p }: { p: Photo }) => p.src ? <img src={p.src} alt="" loading="lazy" decoding="async" /> : <Scene k={p.art ?? 'monte'} />
 /** La foto que mejor representa un plan vivido: la más marcada como favorita. */
 export const bestPhoto = (p: Plan) => p.state === 'realizado' ? [...p.photos].sort((a, b) => b.fav.length - a.fav.length)[0] : undefined
