@@ -13,20 +13,21 @@ import { Cover, World } from './art'
 import { Face } from './cara'
 import { faces } from './cloud'
 import { Answer, Avatar, Field, Seats, Sheet, go, nameOf, useHash } from './ui'
-import { Hero, IdeaForm, PlanForm, PlanPage, Plans, Poster, Starters } from './plans'
+import { Hero, IdeaForm, PlanForm, PlanPage, Plans, Poster, Starters, Vote } from './plans'
 import { Why, seenWhy } from './porque'
 import { Chapter, MapPage, Memories, QuoteForm, Recap, Stamps, addPhotos } from './memories'
 import { Account, Gate } from './access'
-import { DRAW_MONTHS, MONTHS, act, canEdit, cloud, daysTo, fmt, going, isDone, lived, reset, toast, today, upcoming, useDb, useToast, visible } from './store'
+import { DRAW_MONTHS, MONTHS, act, canEdit, cloud, daysTo, fmt, going, isDone, lived, reset, toast, today, upcoming, useDb, useToast, visible, when } from './store'
 import { where, zoneOfMonth } from './geo'
 
 function Home({ d, play, why }: { d: Db; play: () => void; why: () => void }) {
   const u = upcoming(d), p = u.find(x => x.date) ?? u[0], l = lived(d), now = new Date(), m = now.getFullYear() < 2027 ? 1 : now.getMonth() + 1, who = d.drivers[m], z = zoneOfMonth(m)
   const n = p?.date ? daysTo(p.date) : null, rest = u.filter(x => x !== p), last = [...l].reverse().slice(0, 6), gap = l.length ? -daysTo(l.at(-1)!.date) : 0
   return <>
-    {p ? <><Hero p={p} d={d} edit={false}><p className="when">{n === null ? 'Próxima parada, buscando fecha' : n === 0 ? 'Es hoy' : n === 1 ? 'Es mañana' : <>Próxima parada en <b>{n}</b> días</>}</p><h1><a href={'#/plan/' + p.id}>{p.title}</a></h1><p>{fmt(p.date)}{p.time && `, ${p.time}`}. {where(p)}<br />{p.org.length > 1 ? 'Conducen' : 'Conduce'} {p.org.map(o => nameOf(d, o)).join(' y ')}</p></Hero><div className="ticket"><div className="tear"><Answer p={p} d={d} /><Seats p={p} d={d} /></div><a className="lnk" href={'#/plan/' + p.id}>Ver el plan completo</a></div></>
+    {p ? <><Hero p={p} d={d} edit={false}><p className="when">{n === null ? p.votes.length ? 'Próxima parada, falta votar el día' : 'Próxima parada, buscando fecha' : n === 0 ? 'Es hoy' : n === 1 ? 'Es mañana' : <>Próxima parada en <b>{n}</b> días</>}</p><h1><a href={'#/plan/' + p.id}>{p.title}</a></h1><p>{when(p)}{p.time && `, ${p.time}`}. {where(p)}<br />{p.org.length > 1 ? 'Conducen' : 'Conduce'} {p.org.map(o => nameOf(d, o)).join(' y ')}</p></Hero><div className="ticket"><div className="tear"><Answer p={p} d={d} /><Seats p={p} d={d} /></div>{p.votes.length > 0 && <Vote p={p} d={d} />}<a className="lnk" href={'#/plan/' + p.id}>Ver el plan completo</a></div></>
       : <div className="hero"><World n="guagua" y={72} /><div className="hx">{d.view === 'final' ? <><h1>Fin de trayecto</h1><p>Vista de ejemplo, con un 2027 inventado.</p><button className="btn" onClick={play}>Volver a recorrer el año</button></>
         : <><h1>¿Cuál es la próxima parada?</h1><p>{l.length ? gap > 1 ? `Llevamos ${gap} días sin plan y ya se nota.` : 'El último está recién hecho. Hay que pensar en el siguiente.' : 'No hay nada previsto. El primero puede ser algo sencillo.'}</p><a className="btn" href="#/nuevo">Proponer un plan</a></>}</div></div>}
+    {u.filter(x => x !== p && x.votes.length > 0 && !x.votes.some(v => v.who.includes(d.me))).slice(0, 2).map(x => <a key={x.id} className="month asked" href={'#/plan/' + x.id}><span>Falta tu voto</span><b>¿Qué día te viene bien para {x.title}?</b></a>)}
     {d.view === 'hoy' && visible(d).filter(x => x.date && x.date < today() && !isDone(x) && !['cancelado', 'aplazado', 'borrador'].includes(x.state) && canEdit(x, d)).slice(0, 2).map(x => <a key={x.id} className="month asked" href={'#/plan/' + x.id}><span>Ya ha pasado</span><b>¿Al final fuisteis a {x.title}?</b></a>)}
     {rest.length > 0 && <><h2>Después</h2><div className="posters row">{rest.slice(0, 4).map(x => <Poster key={x.id} p={x} d={d} />)}</div></>}
     {!p && d.view === 'hoy' && d.ideas.length > 0 && <><h2>¿Y si sale alguna de estas?</h2><div className="tips">{d.ideas.slice(0, 3).map(i => <a key={i.id} href={'#/nuevo/' + i.id}><b>{i.title}</b><small>De {nameOf(d, i.by)}. Hacerla plan</small></a>)}</div></>}
@@ -58,8 +59,8 @@ function Profile({ d, why }: { d: Db; why: () => void }) {
     {cloud ? <Account d={d} /> : <><h2>Funciona en esta demo</h2><ul>{works.map(x => <li key={x}>{x}</li>)}</ul><h2>Todavía no</h2><ul>{not.map(x => <li key={x}>{x}</li>)}</ul>
     <button className="btn alt" onClick={() => { reset(); toast('Demo reiniciada'); go('') }}>Borrar mis pruebas y reiniciar</button></>}</>
 }
-function Add({ d, close }: { d: Db; close: () => void }) {
-  const now = today(), all = visible(d).filter(p => p.state !== 'cancelado' && p.state !== 'borrador'), past = all.filter(p => isDone(p) || (p.date && p.date <= now)).sort((a, b) => b.date.localeCompare(a.date)), cand = [...past, ...all.filter(p => !past.includes(p)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'))], [pid, setPid] = useState(cand[0]?.id), [q, setQ] = useState(false), p = cand.find(x => x.id === pid)
+function Add({ d, close, open }: { d: Db; close: () => void; open?: string }) {
+  const now = today(), all = visible(d).filter(p => p.state !== 'cancelado' && p.state !== 'borrador'), past = all.filter(p => isDone(p) || (p.date && p.date <= now)).sort((a, b) => b.date.localeCompare(a.date)), cand = [...past, ...all.filter(p => !past.includes(p)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'))], [pid, setPid] = useState(cand.find(x => x.id === open)?.id ?? cand[0]?.id), [q, setQ] = useState(false), p = cand.find(x => x.id === pid)
   if (q && p) return <Sheet title="Frase célebre" onClose={close}><QuoteForm d={d} plan={p} done={() => { close(); go('plan/' + p.id) }} /></Sheet>
   return <Sheet title="Añadir" onClose={close}><div className="adds">{p && <><label>Fotos<small>De cualquier plan</small><input type="file" accept="image/*" multiple onChange={async e => { await addPhotos(e.target.files, p.id, d.me); close(); go('plan/' + p.id) }} /></label><button onClick={() => setQ(true)}>Frase<small>Antes de que se olvide</small></button></>}<a href="#/idea" onClick={close}>Idea<small>En diez segundos</small></a><a href="#/nuevo" onClick={close}>Plan<small>Con fecha o sin ella</small></a></div>
     {p && <Field label="Fotos y frases se guardan en"><select value={pid} onChange={e => setPid(e.target.value)}>{cand.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>}{!p && <p className="muted">Las fotos y las frases se guardan dentro de un plan. Crea el primero y aparecerán aquí.</p>}</Sheet>
@@ -95,7 +96,7 @@ function Shell({ h }: { h: string }) {
     <header className="top">{['plan', 'nuevo', 'editar', 'idea'].includes(a) ? <button className="back" onClick={() => history.length > 1 ? history.back() : go('')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Volver</button> : <a href="#/" className="logo">La Guagua</a>}{!cloud && <span className="demo">Demostración</span>}<a href="#/perfil" aria-label="Tu perfil"><Avatar m={d.members.find(m => m.id === d.me)} /></a></header>
     <main key={h + d.view}>{a === 'planes' ? <Plans d={d} tab={b} /> : a === 'mapa' ? <MapPage d={d} all={visible(d)} /> : a === 'recuerdos' ? <Memories d={d} play={play} /> : a === 'perfil' ? <Profile d={d} why={() => setWhy(true)} /> : a === 'idea' ? <IdeaForm d={d} /> : a === 'nuevo' ? <PlanForm d={d} ideaId={b} /> : a === 'editar' ? <PlanForm d={d} id={b} /> : a === 'plan' ? p ? isDone(p) ? <Chapter p={p} d={d} /> : <PlanPage p={p} d={d} /> : <div className="empty big"><h1>Este plan no está aquí</h1><a className="btn" href="#/planes">Ver planes</a></div> : <Home d={d} play={play} why={() => setWhy(true)} />}</main>
     <nav className="bar" aria-label="Principal"><Tab k="" t="Inicio" on={!a} /><Tab k="planes" t="Planes" on={['planes', 'nuevo', 'editar', 'idea'].includes(a) || (!!p && !isDone(p))} /><button onClick={() => setAdd(true)} className="app-mas"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 10v20M10 20h20" fill="none" stroke="#fff" strokeWidth="4.500" strokeLinecap="round" /></svg><span>Añadir</span></button><Tab k="mapa" t="Mapa" on={a === 'mapa'} /><Tab k="recuerdos" t="Recuerdos" on={!!mem} /></nav>
-    {add && <Add d={d} close={() => setAdd(false)} />}{film && <Recap d={d} close={() => setFilm(false)} />}{why && <Why close={() => setWhy(false)} />}</div>
+    {add && <Add d={d} close={() => setAdd(false)} open={p?.id} />}{film && <Recap d={d} close={() => setFilm(false)} />}{why && <Why close={() => setWhy(false)} />}</div>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', async () => {

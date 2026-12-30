@@ -84,7 +84,9 @@ export function draw(d: Db): Record<number, string> | null {
 
 /* ---------- acciones con el móvil ---------- */
 export const copy = async (t: string, ok = 'Copiado. Pégalo en el grupo.') => { try { await navigator.clipboard.writeText(t); toast(ok) } catch { toast('El navegador no ha dejado copiar') } }
-export const summary = (p: Plan, d: Db) => [`*${p.title}*`, `${fmt(p.date)}${p.time ? ', ' + p.time : ''}`, where(p), `Organiza: ${p.org.map(i => d.members.find(m => m.id === i)?.name).join(' y ')}`, p.meet && `Punto de encuentro: ${p.meet}`, p.cost && `Precio aproximado: ${p.cost}`, `Vamos ${going(p).length}. Sale con ${p.min}.`].filter(Boolean).join('\n')
+/** Cuándo es, o entre cuántas fechas se está votando. */
+export const when = (p: Plan) => p.date || !p.votes.length ? fmt(p.date) : p.votes.length === 1 ? `¿${fmt(p.votes[0].date)}?` : `Votando entre ${p.votes.length} fechas`
+export const summary = (p: Plan, d: Db) => [`*${p.title}*`, `${when(p)}${p.time ? ', ' + p.time : ''}`, ...(p.date ? [] : p.votes.map(v => `- ${fmt(v.date)}: ${v.who.length === 1 ? '1 voto' : v.who.length + ' votos'}`)), where(p), `Organiza: ${p.org.map(i => d.members.find(m => m.id === i)?.name).join(' y ')}`, p.meet && `Punto de encuentro: ${p.meet}`, p.cost && `Precio aproximado: ${p.cost}`, `Vamos ${going(p).length}. Sale con ${p.min}.`].filter(Boolean).join('\n')
 export function download(name: string, data: Blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 export function calendar(p: Plan) {
   const day = p.date.replaceAll('-', ''), next = new Date(D(p.date).getTime() + 864e5).toISOString().slice(0, 10).replaceAll('-', '')

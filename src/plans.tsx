@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import type { Db, Idea, Kind, Plan, SceneKey, State } from './types'
 import { Cover, Pic, Scene, WORLD, World, guess } from './art'
-import { Answer, Avatar, By, Field, Seats, Sheet, go, nameOf } from './ui'
-import { DRAW_MONTHS, KIND, MONTHS, STATE, act, calendar, canDraw, canEdit, cloud, copy, daysTo, draw, fmt, going, isDone, settle, short, shrink, summary, toast, uid, upcoming, visible } from './store'
+import { Answer, Avatar, By, Field, People, Seats, Sheet, go, nameOf } from './ui'
+import { DRAW_MONTHS, KIND, MONTHS, STATE, act, calendar, canDraw, canEdit, cloud, copy, daysTo, draw, fmt, going, isDone, settle, short, shrink, summary, toast, uid, upcoming, visible, when } from './store'
 import { MUNIS, ZONES, locate, where, zoneOfMonth } from './geo'
 import { blank } from './seed'
 import { upload } from './cloud'
@@ -10,7 +10,7 @@ import { Moments } from './memories'
 
 export const PlanRow = ({ p }: { p: Plan }) => <a className={'prow ' + p.kind} href={'#/plan/' + p.id}><div className="thumb"><Cover p={p} /></div><div><small>{p.date ? short(p.date) : STATE[p.state]}</small><b>{p.title}</b><span>{KIND[p.kind]}, {where(p)}</span></div></a>
 /** Cartel grande de un plan que está por venir. */
-export const Poster = ({ p, d }: { p: Plan; d: Db }) => { const n = p.date ? daysTo(p.date) : null, g = going(p).length; return <a className={'poster ' + p.kind} href={'#/plan/' + p.id}><Cover p={p} />{n !== null && n >= 0 && <em>{n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : <><b>{n}</b> días</>}</em>}<div><h3>{p.title}</h3><p>{p.date ? fmt(p.date) : 'Buscando fecha'}. {where(p)}</p><p>{g === 1 ? 'Va 1' : `Van ${g}`} de {d.members.length}</p></div></a> }
+export const Poster = ({ p, d }: { p: Plan; d: Db }) => { const n = p.date ? daysTo(p.date) : null, g = going(p).length; return <a className={'poster ' + p.kind} href={'#/plan/' + p.id}><Cover p={p} />{n !== null && n >= 0 && <em>{n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : <><b>{n}</b> días</>}</em>}<div><h3>{p.title}</h3><p>{p.date || p.votes.length ? when(p) : 'Buscando fecha'}. {where(p)}</p><p>{g === 1 ? 'Va 1' : `Van ${g}`} de {d.members.length}</p></div></a> }
 
 export function Plans({ d, tab }: { d: Db; tab: string }) {
   return <><h1>Planes</h1><nav className="tabs">{[['', 'Próximos'], ['ano', 'El año'], ['ideas', 'Ideas']].map(([k, t]) => <a key={k} href={'#/planes/' + k} aria-current={tab === k ? 'page' : undefined}>{t}</a>)}</nav>
@@ -101,14 +101,21 @@ export function Hero({ p, d, edit, children, media }: { p: Plan; d: Db; edit: bo
     {open && <Sheet title="Portada" onClose={() => setOpen(false)}><CoverPicker d={d} photos={p.photos} now={{ cover: p.cover, coverPath: p.coverPath, art: p.art }} set={c => { act(x => { const q = x.plans.find(q => q.id === p.id)!; q.cover = c.cover; q.coverPath = c.coverPath; q.art = c.art }); setOpen(false); toast('Portada cambiada') }} /></Sheet>}</div>
 }
 
+/** Votar la fecha: cada persona marca todas las que le vienen bien; quien organiza fija una. */
+export function Vote({ p, d, mine }: { p: Plan; d: Db; mine?: boolean }) {
+  const upd = (f: (q: Plan) => void) => act(x => f(x.plans.find(q => q.id === p.id)!)), top = Math.max(1, ...p.votes.map(v => v.who.length))
+  const pick = (date: string, on: boolean) => upd(q => { const v = q.votes.find(z => z.date === date); if (v) v.who = on ? v.who.filter(k => k !== d.me) : [...v.who, d.me] })
+  const fix = (date: string, who: string[]) => { upd(q => { q.date = date; q.votes = []; q.state = 'planificando'; who.forEach(k => { q.rsvp[k] ??= 'si' }); settle(q) }); toast('Fecha fijada') }
+  return <section className="voting"><h2>¿Qué fecha te viene bien?</h2><p className="muted">Marca todas las que puedas.</p>{p.votes.map(v => { const on = v.who.includes(d.me); return <div className="vote" key={v.date}><button aria-pressed={on} onClick={() => pick(v.date, on)}><i style={{ width: v.who.length / d.members.length * 100 + '%' }} /><span>{fmt(v.date)}{v.who.length > 0 && <People ids={v.who} d={d} />}</span><b className={v.who.length === top ? 'gana' : ''}>{v.who.length}</b></button>{mine && <button className="fix" onClick={() => fix(v.date, v.who)}>Fijar</button>}</div> })}{mine && <p className="muted">Cuando lo tengáis claro, pulsa «Fijar» en la buena.</p>}</section>
+}
 /* ---------- ficha y formulario ---------- */
 export function PlanPage({ p, d }: { p: Plan; d: Db }) {
   const upd = (f: (q: Plan) => void) => act(x => f(x.plans.find(q => q.id === p.id)!)), n = p.date ? daysTo(p.date) : null, wait = d.members.filter(m => !p.rsvp[m.id]).map(m => m.name)
   const text = summary(p, d), mine = canEdit(p, d)
   return <article className={'plan ' + p.kind}><Hero p={p} edit={mine} d={d}><p className="when">{n === null || n < 0 ? STATE[p.state] : n === 0 ? 'Es hoy' : n === 1 ? 'Es mañana' : <><b>{n}</b> días para subirse</>}</p><h1>{p.title}</h1></Hero>
-    <div className="ticket"><div className="facts"><p><small>Cuándo</small><b>{fmt(p.date)}</b>{p.time && <>A las {p.time}</>}</p><p><small>Dónde</small><b>{where(p)}</b>{p.place && p.muni && !p.place.includes(p.muni) && p.muni}</p><p><small>{KIND[p.kind]}, {STATE[p.state].toLowerCase()}</small><b>{p.org.length > 1 ? 'Conducen' : 'Conduce'} {p.org.map(o => nameOf(d, o)).join(' y ')}</b></p></div>
+    <div className="ticket"><div className="facts"><p><small>Cuándo</small><b>{when(p)}</b>{p.time && <>A las {p.time}</>}</p><p><small>Dónde</small><b>{where(p)}</b>{p.place && p.muni && !p.place.includes(p.muni) && p.muni}</p><p><small>{KIND[p.kind]}, {STATE[p.state].toLowerCase()}</small><b>{p.org.length > 1 ? 'Conducen' : 'Conduce'} {p.org.map(o => nameOf(d, o)).join(' y ')}</b></p></div>
       <div className="tear"><Answer p={p} d={d} /><Seats p={p} d={d} />{wait.length > 0 && wait.length < 10 && <p className="muted">Por responder: {wait.join(', ')}</p>}</div></div>
-    {p.votes.length > 0 && <section><h2>¿Qué fecha os viene bien?</h2>{p.votes.map((v, i) => { const on = v.who.includes(d.me); return <div className="vote" key={v.date}><button aria-pressed={on} onClick={() => upd(q => { const w = q.votes[i].who; q.votes[i].who = on ? w.filter(k => k !== d.me) : [...w, d.me] })}><i style={{ width: v.who.length * 10 + '%' }} /><span>{fmt(v.date)}</span><b>{v.who.length}</b></button>{mine && <button className="fix" onClick={() => { upd(q => { q.date = v.date; q.votes = []; q.state = 'planificando'; v.who.forEach(k => { q.rsvp[k] ??= 'si' }); settle(q) }); toast('Fecha fijada') }}>Fijar</button>}</div> })}</section>}
+    {p.votes.length > 0 && <Vote p={p} d={d} mine={mine} />}
     {p.desc && <p className="lead">{p.desc}</p>}
     {p.steps.length > 0 && <section><h2>El recorrido</h2><ol className="route">{p.steps.map((s, i) => <li key={i}><b>{s.t}</b>{s.x}</li>)}</ol></section>}
     <dl>{([['Punto de encuentro', p.meet], ['Precio por persona', p.cost], ['Qué llevar', p.bring], ['Plan B', p.planB], ['Permisos', p.permit]] as const).filter(x => x[1]).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
@@ -121,13 +128,15 @@ export function PlanForm({ d, id, ideaId }: { d: Db; id?: string; ideaId?: strin
   const old = d.plans.find(p => p.id === id), idea = d.ideas.find(i => i.id === ideaId), start = STARTERS.find(x => '~' + x[0] === ideaId)
   const [p] = useState<Plan>(() => old ?? { ...blank(), org: [d.me], by: d.me, ideaId: idea?.id, title: idea?.title ?? start?.[1] ?? '', desc: idea?.note ?? '', place: idea?.muni ?? '', muni: '', link: idea?.link ?? '' }), [more, setMore] = useState(!!old), [title, setTitle] = useState(p.title), [loc, setLoc] = useState(p.place || p.muni)
   const first = p.place || p.muni, [pick, setPick] = useState<Pick | null>(old ? { cover: p.cover, coverPath: p.coverPath, art: p.art } : start ? { art: start[0] } : null), [choose, setChoose] = useState(false), look = pick ?? { art: guess(title + ' ' + loc) }, found = loc.trim() === first ? p.muni || locate(loc) : locate(loc)
+  const [mode, setMode] = useState<'dia' | 'voto' | 'no'>(p.votes.length ? 'voto' : old && !p.date ? 'no' : 'dia'), [opts, setOpts] = useState<string[]>(() => { const v = p.votes.map(x => x.date); return [...v, ...Array(Math.max(0, 2 - v.length)).fill('')] })
   return <form className="form" onSubmit={e => {
     e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: keyof Plan) => f.has(k) ? String(f.get(k)).trim() : String(p[k] ?? '')
     const place = String(f.get('place')).trim(), muni = place === first && p.muni ? p.muni : locate(place) || (place ? String(f.get('muni') ?? '') : ''), art = pick?.art ?? guess(g('title') + ' ' + place)
-    const date = g('date'), state = g('state') as State, dates = f.getAll('v').map(String).filter(Boolean)
+    const dates = mode === 'voto' ? [...new Set(opts.filter(Boolean))].sort() : [], date = mode === 'dia' ? g('date') : '', state = g('state') as State
+    if (mode === 'voto' && dates.length < 2) return toast('Pon al menos dos fechas distintas para votar')
     const n: Plan = { ...p, id: p.id || uid(), title: g('title'), kind: g('kind') as Kind, date, time: g('time'), muni, place, org: f.getAll('org').map(String), min: Math.min(10, Math.max(1, +g('min') || 4)), desc: g('desc'), cost: g('cost'), meet: g('meet'), bring: g('bring'), planB: g('planB'), permit: g('permit'), link: g('link'), art, cover: pick?.cover, coverPath: pick?.coverPath, state: !date && ['planificando', 'confirmado'].includes(state) ? 'sin-fecha' : date && state === 'sin-fecha' ? 'planificando' : state,
       steps: f.has('steps') ? String(f.get('steps')).split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\d{1,2}:\d{2})\s*[-–]?\s*(.*)$/); return m ? { t: m[1], x: m[2] } : { t: '', x: l } }) : p.steps,
-      votes: date ? [] : [...new Set(dates)].sort().map(v => p.votes.find(q => q.date === v) ?? { date: v, who: [] }) }
+      votes: dates.map(v => p.votes.find(q => q.date === v) ?? { date: v, who: [] }) }
     if (!n.org.length) n.org = p.org
     if (!old) n.rsvp[d.me] = 'si'
     settle(n)
@@ -140,10 +149,12 @@ export function PlanForm({ d, id, ideaId }: { d: Db; id?: string; ideaId?: strin
     <Field label="Ubicación"><input name="place" maxLength={90} defaultValue={first} placeholder="El Teide, casa de alguien, un charco…" onChange={e => setLoc(e.target.value)} /></Field>
     {loc.trim() && (found ? <p className="hint">En el mapa saldrá en {found}.</p> : <label className="hint">No sé situarla en el mapa. Si quieres que salga, elige municipio:<select name="muni" defaultValue={p.muni}><option value="">Sin mapa</option>{Object.keys(MUNIS).sort((a, b) => a.localeCompare(b, 'es')).map(m => <option key={m}>{m}</option>)}</select></label>)}
     <fieldset className="seg"><legend>Tipo</legend>{Object.entries(KIND).map(([k, t]) => <label key={k}><input type="radio" name="kind" value={k} defaultChecked={p.kind === k} />{t}</label>)}</fieldset>
-    <div className="pair"><Field label="Fecha"><input type="date" name="date" defaultValue={p.date} /></Field><Field label="Hora"><input type="time" name="time" defaultValue={p.time} /></Field></div>
+    <fieldset className="seg"><legend>¿Cuándo?</legend>{([['dia', 'Ya hay día'], ['voto', 'Lo votamos'], ['no', 'Aún no sé']] as const).map(([k, t]) => <label key={k}><input type="radio" name="mode" value={k} checked={mode === k} onChange={() => setMode(k)} />{t}</label>)}</fieldset>
+    {mode === 'dia' && <Field label="Fecha"><input type="date" name="date" required defaultValue={p.date} /></Field>}
+    {mode === 'voto' && <div className="votes"><p className="hint">Propón las fechas y cada uno marca las que puede.</p>{opts.map((v, i) => <div key={i}><input type="date" aria-label={`Fecha propuesta ${i + 1}`} value={v} onChange={e => { const t = e.target.value; setOpts(o => o.map((x, k) => k === i ? t : x)) }} />{opts.length > 2 && <button type="button" className="lnk" onClick={() => setOpts(o => o.filter((_, k) => k !== i))}>Quitar</button>}</div>)}{opts.length < 6 && <button type="button" className="btn alt" onClick={() => setOpts(o => [...o, ''])}>Añadir otra fecha</button>}</div>}
+    {mode !== 'no' && <Field label="Hora, si la sabes"><input type="time" name="time" defaultValue={p.time} /></Field>}
     {!more && <button type="button" className="btn alt" onClick={() => setMore(true)}>Añadir más detalles</button>}
-    {more && <><fieldset className="votes"><legend>¿Sin fecha? Propón varias y se vota</legend>{[0, 1, 2].map(i => <input key={i} type="date" name="v" aria-label={`Fecha propuesta ${i + 1}`} defaultValue={p.votes[i]?.date} />)}</fieldset>
-      <Field label="Descripción"><textarea name="desc" rows={3} defaultValue={p.desc} /></Field>
+    {more && <><Field label="Descripción"><textarea name="desc" rows={3} defaultValue={p.desc} /></Field>
       <fieldset className="orgs"><legend>Quién organiza</legend>{d.members.map(m => <label key={m.id}><input type="checkbox" name="org" value={m.id} defaultChecked={p.org.includes(m.id)} />{m.name}</label>)}</fieldset>
       <Field label="Recorrido, una parada por línea"><textarea name="steps" rows={5} placeholder={'09:00 Salida\nPrimera parada\n14:00 Almuerzo'} defaultValue={p.steps.map(s => `${s.t} ${s.x}`.trim()).join('\n')} /></Field>
       <div className="pair"><Field label="Mínimo para salir"><input type="number" name="min" min={1} max={10} defaultValue={p.min} /></Field><Field label="Precio aprox."><input name="cost" defaultValue={p.cost} /></Field></div>
