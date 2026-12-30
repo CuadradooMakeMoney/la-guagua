@@ -118,6 +118,9 @@ export const inviteLink = (token: string) => `${location.origin}${location.pathn
 /** Copia de seguridad: todos los textos y todas las fotos en un zip. */
 export async function backup(d: Db) {
   const files: Record<string, Uint8Array> = { 'datos.json': strToU8(JSON.stringify(d, (k, v) => k === 'src' || k === 'cover' ? undefined : v, 2)) }; let miss = 0
-  for (const p of d.plans) for (const [i, f] of p.photos.entries()) try { const r = await fetch(f.src!); if (!r.ok) throw r; files[`fotos/${p.date || 'sin-fecha'} ${p.title.replace(/[^\p{L}\p{N} -]/gu, '')} ${p.id.slice(0, 4)}/${i + 1}.jpg`] = new Uint8Array(await r.arrayBuffer()) } catch { miss++ }
+  for (const p of d.plans) {
+    const own = p.cover && !p.photos.some(f => f.path === p.coverPath) ? [['portada', p.cover]] : []
+    for (const [n, src] of [...own, ...p.photos.map((f, i) => [`${i + 1}`, f.src])]) try { const r = await fetch(src!); if (!r.ok) throw r; files[`fotos/${p.date || 'sin-fecha'} ${p.title.replace(/[^\p{L}\p{N} -]/gu, '')} ${p.id.slice(0, 4)}/${n}.jpg`] = new Uint8Array(await r.arrayBuffer()) } catch { miss++ }
+  }
   download('la-guagua-copia.zip', new Blob([zipSync(files, { level: 0 }) as BlobPart], { type: 'application/zip' })); toast(miss ? `Copia hecha, pero faltan ${miss} fotos` : 'Copia descargada')
 }

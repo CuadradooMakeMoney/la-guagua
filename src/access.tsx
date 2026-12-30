@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Db, Member } from './types'
-import { Bus } from './art'
+import { World } from './art'
 import { Avatar, Field, go } from './ui'
 import { admin, backup, invited, inviteLink, join, login, logout, newPassword, refresh, start, useStatus } from './cloud'
 import { copy, toast } from './store'
 
-const Door = ({ children }: { children: ReactNode }) => <div className="door"><svg viewBox="-60 -54 120 62" aria-hidden="true"><Bus /></svg><h1>La Guagua</h1>{children}</div>
+const Door = ({ children }: { children: ReactNode }) => <div className="door"><World n="subir" y={60} /><div className="step"><h1>La Guagua</h1>{children}</div></div>
 function Form({ send, label, fresh, children }: { send: (mail: string, pass: string) => Promise<string>; label: string; fresh?: boolean; children?: ReactNode }) {
   const [err, setErr] = useState(''), [wait, setWait] = useState(false)
   return <form className="form" onSubmit={async e => { e.preventDefault(); const f = new FormData(e.currentTarget); setWait(true); setErr(''); let r: string; try { r = await send(String(f.get('email')).trim(), String(f.get('password'))) } catch { r = 'No hay conexión. Prueba otra vez.' } setErr(r); setWait(false) }}>
@@ -25,6 +25,8 @@ let started = false
 export function Gate({ hash, children }: { hash: string; children: ReactNode }) {
   const s = useStatus(), [a, token] = hash.split('/')
   useEffect(() => { if (!started) { started = true; void start() } }, [])
+  // la entrada animada espera a saber qué hay detrás
+  useEffect(() => { if (s !== 'loading') (window as { guaguaLista?: () => void }).guaguaLista?.() }, [s])
   if (s === 'ready') return children
   if (a === 'invitacion' && token && s === 'out') return <Invitation token={token} />
   if (s === 'loading') return <Door><p>Arrancando…</p></Door>

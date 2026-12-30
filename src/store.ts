@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { seed } from './seed'
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import type { Db, Look, Plan } from './types'
+import { where } from './geo'
 /**
  * Dos modos con las mismas pantallas:
  * - demostración: los datos viven en este navegador (localStorage)
@@ -83,7 +84,7 @@ export function draw(d: Db): Record<number, string> | null {
 
 /* ---------- acciones con el móvil ---------- */
 export const copy = async (t: string, ok = 'Copiado. Pégalo en el grupo.') => { try { await navigator.clipboard.writeText(t); toast(ok) } catch { toast('El navegador no ha dejado copiar') } }
-export const summary = (p: Plan, d: Db) => [`*${p.title}*`, `${fmt(p.date)}${p.time ? ', ' + p.time : ''}`, p.place || p.muni, `Organiza: ${p.org.map(i => d.members.find(m => m.id === i)?.name).join(' y ')}`, p.meet && `Punto de encuentro: ${p.meet}`, p.cost && `Precio aproximado: ${p.cost}`, `Vamos ${going(p).length}. Sale con ${p.min}.`].filter(Boolean).join('\n')
+export const summary = (p: Plan, d: Db) => [`*${p.title}*`, `${fmt(p.date)}${p.time ? ', ' + p.time : ''}`, where(p), `Organiza: ${p.org.map(i => d.members.find(m => m.id === i)?.name).join(' y ')}`, p.meet && `Punto de encuentro: ${p.meet}`, p.cost && `Precio aproximado: ${p.cost}`, `Vamos ${going(p).length}. Sale con ${p.min}.`].filter(Boolean).join('\n')
 export function download(name: string, data: Blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 export function calendar(p: Plan) {
   const day = p.date.replaceAll('-', ''), next = new Date(D(p.date).getTime() + 864e5).toISOString().slice(0, 10).replaceAll('-', '')
@@ -92,14 +93,22 @@ export function calendar(p: Plan) {
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '')
   download('plan.ics', new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//La Guagua//ES\r\nBEGIN:VEVENT\r\nUID:${p.id}@la-guagua\r\nDTSTAMP:${stamp}\r\n${when}\r\nSUMMARY:${esc(p.title)}\r\nLOCATION:${esc(p.meet || p.place || p.muni)}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${esc(p.title)}\r\nTRIGGER:-P1D\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`], { type: 'text/calendar' }))
 }
-/** Reduce la foto antes de guardarla. En la app real, además, se conservará el original. */
-export async function shrink(f: File, max = 1000): Promise<string> {
+const LIMIT = 4.6e6 // el almacén admite 5 MB por foto
+async function paint(f: Blob, max: number, turn: boolean): Promise<string> {
   const url = URL.createObjectURL(f)
   try {
     const img = new Image(); img.src = url; await img.decode()
-    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas')
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-    return c.toDataURL('image/jpeg', .72)
+    const k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement('canvas')
+    c.width = turn ? h : w; c.height = turn ? w : h
+    const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'
+    if (turn) { g.translate(h, 0); g.rotate(Math.PI / 2) }
+    g.drawImage(img, 0, 0, w, h)
+    let q = .9, out = c.toDataURL('image/jpeg', q)
+    while (out.length * .75 > LIMIT && q > .5) out = c.toDataURL('image/jpeg', q -= .1)
+    return out
   } finally { URL.revokeObjectURL(url) }
 }
+/** Prepara la foto para guardarla: 2048 píxeles de lado largo se ven nítidos a pantalla completa. */
+export const shrink = (f: Blob, max = cloud ? 2048 : 1000) => paint(f, max, false)
+/** Gira la foto un cuarto de vuelta a la derecha. */
+export const turned = (f: Blob) => paint(f, 2048, true)

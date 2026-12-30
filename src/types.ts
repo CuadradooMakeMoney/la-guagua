@@ -3,7 +3,7 @@ export type Kind = 'mensual' | 'grande' | 'espontaneo'
 export type State = 'borrador' | 'propuesto' | 'sin-fecha' | 'planificando' | 'confirmado' | 'realizado' | 'aplazado' | 'cancelado'
 export type Rsvp = 'si' | 'quiza' | 'no'
 export type Look = 'inicial' | 'volcan'
-export type SceneKey = 'drago' | 'mar' | 'monte' | 'teide' | 'pueblo' | 'noche'
+export type SceneKey = 'drago' | 'mar' | 'monte' | 'teide' | 'pueblo' | 'noche' | 'kayak' | 'playa' | 'vivac' | 'carnaval' | 'guagua' | 'juntos'
 
 export interface Member { id: string; name: string; color: string; away: number[]; admin?: boolean; active?: boolean; joined?: boolean }
 export interface Step { t: string; x: string }

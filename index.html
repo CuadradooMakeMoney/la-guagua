@@ -12,7 +12,38 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="icon" href="./icons/icon-192.png">
-<style>body{margin:0;background:#0f4b3c}.boot{height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;color:#fff;font:700 40px system-ui}.boot svg{width:150px;animation:r .5s ease-in-out infinite alternate}@keyframes r{to{transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.boot svg{animation:none}}</style>
+<link rel="preload" as="image" href="./mundo/entrada.jpg">
+<style>
+body{margin:0;background:#0f4b3c}
+#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:#3b2a20 url(./mundo/entrada.jpg) 50% 50%/cover;color:#fff;cursor:pointer;transform-origin:62% 48%}
+#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#intro div{position:absolute;inset:auto 0 0;padding:120px 28px calc(44px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#1a0c12e6 70%)}
+#intro b{display:block;font:700 clamp(64px,19vw,104px)/.9 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em}
+#intro span{display:block;font:600 18px/1.4 Barlow,system-ui,sans-serif;margin-top:12px}
+#intro i{display:block;height:4px;border-radius:2px;margin-top:20px;background:#ffffff40;overflow:hidden}#intro i:after{content:"";display:block;height:100%;width:100%;background:#fff;transform-origin:0;animation:llena 3s linear both}@keyframes llena{from{transform:scaleX(0)}}
+#intro.espera i:after{animation:vaiven 1.100s ease-in-out infinite alternate}@keyframes vaiven{from{transform:scaleX(.35)}to{transform:translateX(65%) scaleX(.35)}}
+#intro.foto{animation:acerca 3s ease-in both}@keyframes acerca{to{background-size:auto 118%}}
+#intro.fuera{pointer-events:none;animation:entra .75s cubic-bezier(.6,0,.9,.4) forwards}@keyframes entra{45%{opacity:1}to{opacity:0;transform:scale(2.300)}}
+@media(min-width:561px){#intro{background:#0a2f26 url(./mundo/entrada.jpg) 50% 50%/560px auto no-repeat}#intro video,#intro div{left:50%;right:auto;width:560px;margin-left:-280px;box-sizing:border-box}}
+@media(prefers-reduced-motion:reduce){#intro,#intro *,#intro i:after{animation:none!important}#intro.fuera{opacity:0;transition:opacity .3s}}
+</style>
 </head>
-<body><div id="root"><div class="boot"><svg viewBox="-42 -48 84 54"><rect x="-39" y="-44" width="78" height="38" rx="8" fill="#e0246f"/><path fill="#fff" d="M-39-19h78v6h-78z"/><path d="M-32-37h14v14h-14zM-15-37H-1v14h-14zM2-37h14v14H2zM20-37h13q3 0 3 5v13H20z" fill="#d8f1f7"/><circle cx="-22" cy="-5" r="8" fill="#14191c"/><circle cx="22" cy="-5" r="8" fill="#14191c"/></svg>La Guagua</div></div>
+<body><div id="intro" aria-label="Abriendo La Guagua"><video src="./mundo/entrada.mp4" poster="./mundo/entrada.jpg" muted playsinline autoplay preload="auto" tabindex="-1"></video><div><b>La Guagua</b><span>Subiendo a todo el mundo…</span><i></i></div></div><div id="root"></div>
+<script>
+// Entrada: la guagua llega y, cuando está encima, se abre la app. Un toque la salta.
+(function(){
+  var box=document.getElementById('intro'),v=box.querySelector('video'),listo=0,fin=0,ido=0
+  function sigue(){if(ido)return;if(!listo){if(fin)box.classList.add('espera');return}if(!fin)return;ido=1;box.classList.add('fuera');setTimeout(function(){box.remove();dispatchEvent(new Event('guagua-dentro'))},matchMedia('(prefers-reduced-motion:reduce)').matches?320:760)}
+  function acaba(){fin=1;sigue()}
+  window.guaguaLista=function(){listo=1;sigue()}
+  v.muted=true;v.onended=acaba;box.onclick=acaba
+  var vista;try{vista=sessionStorage.getItem('guagua-entrada');sessionStorage.setItem('guagua-entrada','1')}catch(e){}
+  if(vista||matchMedia('(prefers-reduced-motion:reduce)').matches){v.remove();setTimeout(acaba,vista?450:900)}
+  else{
+    var quieto=function(){if(v.isConnected&&v.currentTime<.05){v.remove();box.classList.add('foto');setTimeout(acaba,1800)}}
+    var q=v.play();if(q)q.catch(quieto);setTimeout(quieto,2500);setTimeout(acaba,6500)
+  }
+  setTimeout(function(){listo=1;acaba()},15000)
+})()
+</script>
 <script type="module" src="/src/main.tsx"></script></body></html>

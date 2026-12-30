@@ -25,3 +25,21 @@ export const ZONE_POLY: number[][][] = [
 export const COAST = [[-16.92, 28.34], [-16.89, 28.368], [-16.86, 28.38], [-16.82, 28.385], [-16.765, 28.375], [-16.725, 28.382], [-16.65, 28.397], [-16.6, 28.4], [-16.55, 28.42], [-16.5, 28.437], [-16.45, 28.475], [-16.42, 28.507], [-16.395, 28.543], [-16.32, 28.578], [-16.27, 28.565], [-16.21, 28.575], [-16.15, 28.588], [-16.12, 28.568], [-16.15, 28.525], [-16.19, 28.502], [-16.245, 28.465], [-16.29, 28.42], [-16.325, 28.4], [-16.37, 28.355], [-16.365, 28.305], [-16.4, 28.25], [-16.415, 28.21], [-16.43, 28.165], [-16.47, 28.11], [-16.5, 28.065], [-16.535, 28.045], [-16.55, 28.028], [-16.61, 28.02], [-16.66, 28.003], [-16.695, 28], [-16.715, 28.05], [-16.755, 28.1], [-16.785, 28.125], [-16.815, 28.18], [-16.84, 28.235], [-16.86, 28.285]]
 export const path = (a: number[][]) => 'M' + a.map(([x, y]) => project(x, y).map(v => v.toFixed(1)).join(' ')).join('L') + 'Z'
 export const at = (muni: string): [number, number] => { const m = MUNIS[muni] ?? MUNIS['La Orotava']; return project(m[0], m[1]) }
+
+/* ---------- ubicación escrita a mano ---------- */
+const flat = (s: string) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+/** Sitios que se nombran sin decir el municipio. El primero que aparece manda. */
+const SITES: Record<string, string> = {
+  'La Laguna': 'punta del hidalgo,bajamar,valle de guerra,cruz del carmen,chinamada,el batan,tejina,la cuesta,laguna', 'Santa Cruz de Tenerife': 'santa cruz,taganana,benijo,almaciga,san andres,teresitas,igueste,roque de las bodegas,anaga,parque garcia sanabria',
+  'Buenavista del Norte': 'masca,teno,buenavista', 'Santiago del Teide': 'los gigantes,puerto santiago', 'Granadilla de Abona': 'medano,tejita,montana roja,los abrigos,granadilla', 'Arona': 'los cristianos,las americas,las galletas,palm mar', 'Adeje': 'la caleta,barranco del infierno,siam park',
+  'Guía de Isora': 'playa san juan,alcala,guia de isora', 'Arico': 'abades,poris', 'Garachico': 'caleton', 'Icod de los Vinos': 'icod,san marcos,drago,cueva del viento', 'La Guancha': 'charco del viento', 'Puerto de la Cruz': 'playa jardin,martianez,loro parque', 'Los Realejos': 'realejos,rambla de castro,el socorro',
+  'Tacoronte': 'mesa del mar,el pris', 'El Rosario': 'tabaiba,radazul,la esperanza,el rosario', 'Vilaflor': 'paisaje lunar', 'La Matanza de Acentejo': 'la matanza', 'La Victoria de Acentejo': 'la victoria', 'San Miguel de Abona': 'san miguel', 'La Orotava': 'orotava,teide,canadas,roques de garcia,izana,aguamansa,bollullo',
+}
+/** Municipio al que corresponde un texto libre, o '' si no se reconoce. */
+export function locate(text: string): string {
+  const t = flat(text)
+  if (!t.trim()) return ''
+  return Object.keys(MUNIS).find(m => t.includes(flat(m))) ?? Object.keys(SITES).find(m => SITES[m].split(',').some(s => t.includes(` ${s} `))) ?? ''
+}
+/** Lo que se enseña como ubicación de un plan. */
+export const where = (p: { place: string; muni: string }) => p.place || p.muni || 'Ubicación por decidir'
