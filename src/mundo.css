@@ -110,3 +110,7 @@ h2{font-size:29px;margin:38px 0 14px}
 .voting h2{margin-bottom:2px}.voting>.muted{margin:0 0 12px}.ticket .voting{border-top:3px dotted var(--line);margin-top:16px;padding-top:4px}.ticket .voting h2{font-size:25px;margin-top:14px}
 .vote>button:first-child{padding:9px 14px}.vote span{display:grid;gap:6px}.vote .people{display:flex}.vote .av{box-shadow:0 0 0 2px var(--panel)}.vote b{font:700 26px/1 var(--title);color:var(--soft)}.vote b.gana{color:var(--hot)}
 .form .votes{margin-top:12px}.votes>div{display:flex;gap:12px;align-items:center}.votes input{flex:1;min-width:0}.votes .hint,.votes .btn{margin:0}
+/* Elegir de qué plan son las fotos o la frase */
+.sheet input.oculto{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}.elegir.largo{min-height:calc(88dvh - 110px)}.busca{width:100%;box-sizing:border-box;margin-bottom:4px}.elegir h3{font:600 15px var(--text);color:var(--soft);margin:18px 0 2px}
+.elegir .prow{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font-family:var(--text);cursor:pointer;grid-template-columns:76px 1fr;min-height:84px}.elegir .prow .thumb{height:62px;border-radius:12px;outline:0}.elegir .prow span{display:block;font-size:17px;font-weight:600}.elegir .prow small{display:block;font-size:15px;color:var(--soft)}
+.otro{position:sticky;bottom:0;padding:10px 0;margin-top:8px;background:var(--bg)}.otro .btn{margin:0}.volver{padding-top:0}

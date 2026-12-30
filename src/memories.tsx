@@ -3,7 +3,8 @@ import type { Db, Plan } from './types'
 import { Bus, Cover, Island, Pic, World, bestPhoto } from './art'
 import { Avatar, By, Field, People, Sheet, nameOf } from './ui'
 import { Comments, Hero, PlanRow } from './plans'
-import { act, canEdit, cloud, copy, download, fmt, going, lived, short, shrink, toast, turned, uid } from './store'
+import { act, canEdit, cloud, copy, download, fmt, going, lived, short, shrink, toast, today, turned, uid, when } from './store'
+import { day } from './lista'
 import { MUNIS, at, locate, where } from './geo'
 import { upload } from './cloud'
 
@@ -17,17 +18,19 @@ export function Memories({ d, play }: { d: Db; play: () => void }) {
     {t === 'cap' && l.length > 0 && l.length < 6 && <p className="como">Para traer un plan aquí, ábrelo y pulsa «Ya lo hemos hecho».</p>}
     {t === 'cap' && [...l].reverse().map(p => { const side = p.photos.filter(f => f.id !== (p.cover ? '' : bestPhoto(p)?.id)).slice(0, 2); return <a className={'tale n' + side.length} key={p.id} href={'#/plan/' + p.id}><div className="mosaic"><div><Cover p={p} /></div>{side.map(f => <div key={f.id}><Pic p={f} /></div>)}</div><h3>{p.title}</h3><p>{fmt(p.date)}. {where(p)}</p>{p.quotes[0] && <q>{p.quotes[0].text}</q>}</a> })}
     {t === 'fra' && l.length > 0 && !quotes.length && <div className="empty"><b>Nadie ha dicho nada memorable todavía</b><p>Las frases se apuntan dentro de cada plan.</p></div>}{t === 'fav' && l.length > 0 && !favs.length && <div className="empty"><b>Aquí van las mejores fotos de todos los planes</b><p>Abre cualquier foto, pulsa «Favorita» y aparecerá aquí para todo el grupo.</p></div>}
-    {t === 'fra' && quotes.map(({ q, p }) => <blockquote key={q.id}><p>{q.text}</p><footer><By id={q.said} d={d}>{nameOf(d, q.said)}, en <a href={'#/plan/' + p.id}>{p.title}</a></By></footer></blockquote>)}
-    {t === 'fav' && <div className="grid">{favs.map(({ f, p }) => <a key={f.id} href={'#/plan/' + p.id} aria-label={'Foto de ' + p.title}><Pic p={f} /></a>)}</div>}</div>
+    {t === 'fra' && quotes.map(({ q, p }) => <blockquote key={q.id}><p>{q.text}</p><footer><By id={q.said} d={d}>{nameOf(d, q.said)}, en <a href={'#/plan/' + p.id}>{p.title}</a>, {day(p.date, today()).toLowerCase()}</By></footer></blockquote>)}
+    {t === 'fav' && <div className="grid">{favs.map(({ f, p }) => <a key={f.id} href={'#/plan/' + p.id} aria-label={`Foto de ${p.title}, ${day(p.date, today()).toLowerCase()}`}><Pic p={f} /></a>)}</div>}</div>
 }
-export async function addPhotos(files: FileList | null, planId: string, me: string) {
+/** Sube fotos a un plan y dice cuántas han entrado. Con `fresh`, el plan se crea junto a la primera foto, así nunca queda uno vacío. */
+export async function addPhotos(files: FileList | null, planId: string, me: string, fresh?: Plan) {
   let n = 0; const all = Array.from(files ?? [])
-  for (const [i, f] of all.entries()) { if (cloud) toast(all.length > 1 ? `Subiendo ${i + 1} de ${all.length}…` : 'Subiendo la foto…'); try { const src = await shrink(f), path = cloud ? await upload(src, me) : undefined; if (!act(x => { x.plans.find(p => p.id === planId)?.photos.push({ id: uid(), by: x.me, src, path, fav: [], comments: [] }) })) break; n++ } catch { toast('Una foto no se ha podido añadir') } }
+  for (const [i, f] of all.entries()) { if (cloud) toast(all.length > 1 ? `Subiendo ${i + 1} de ${all.length}…` : 'Subiendo la foto…'); try { const src = await shrink(f), path = cloud ? await upload(src, me) : undefined; let on = false; if (!act(x => { if (fresh && !n) x.plans.push(structuredClone(fresh)); const p = x.plans.find(p => p.id === planId); if (p) { on = true; p.photos.push({ id: uid(), by: x.me, src, path, fav: [], comments: [] }) } })) break; if (!on) { toast('Ese plan ya no está'); break } n++ } catch { toast('Una foto no se ha podido añadir') } }
   if (n) toast(n === 1 ? 'Foto añadida' : `${n} fotos añadidas`)
+  return n
 }
-export function QuoteForm({ d, plan, done }: { d: Db; plan: Plan; done: () => void }) {
-  return <form className="form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: string) => String(f.get(k)).trim(); if (act(x => { x.plans.find(p => p.id === plan.id)!.quotes.push({ id: uid(), by: d.me, said: g('said'), text: g('text'), ctx: g('ctx') }) })) { toast('Frase guardada'); done() } }}>
-    <p>En {plan.title}</p><Field label="La frase"><textarea name="text" required rows={2} maxLength={200} autoFocus /></Field><Field label="¿Quién la dijo?"><select name="said">{d.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field><Field label="Contexto, para entenderla en diez años"><input name="ctx" maxLength={140} /></Field><button className="btn">Guardar frase</button></form>
+export function QuoteForm({ d, plan, fresh, done }: { d: Db; plan: Plan; fresh?: boolean; done: () => void }) {
+  return <form className="form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: string) => String(f.get(k)).trim(); if (!fresh && !d.plans.some(p => p.id === plan.id)) return toast('Ese plan ya no está'); if (act(x => { if (fresh) x.plans.push(structuredClone(plan)); x.plans.find(p => p.id === plan.id)!.quotes.push({ id: uid(), by: d.me, said: g('said'), text: g('text'), ctx: g('ctx') }) })) { toast('Frase guardada'); done() } }}>
+    <p>En <b>{plan.title}</b>, {(plan.date ? day(plan.date, today()) : when(plan)).toLowerCase()}</p><Field label="La frase"><textarea name="text" required rows={2} maxLength={200} autoFocus /></Field><Field label="¿Quién la dijo?"><select name="said">{d.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field><Field label="Contexto, para entenderla en diez años"><input name="ctx" maxLength={140} /></Field><button className="btn">Guardar frase</button></form>
 }
 /** Fotos y frases de un plan, antes o después de hacerlo. */
 export function Moments({ p, d }: { p: Plan; d: Db }) {

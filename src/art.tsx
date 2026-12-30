@@ -16,7 +16,7 @@ export function Scene({ k, mini }: { k: SceneKey; mini?: boolean }) { const [n, 
 export const Pic = ({ p }: { p: Photo }) => p.src ? <img src={p.src} alt="" loading="lazy" decoding="async" /> : <Scene k={p.art ?? 'monte'} />
 /** La foto que mejor representa un plan vivido: la más marcada como favorita. */
 export const bestPhoto = (p: Plan) => p.state === 'realizado' ? [...p.photos].sort((a, b) => b.fav.length - a.fav.length)[0] : undefined
-export function Cover({ p }: { p: Plan }) { const f = bestPhoto(p); return p.cover ? <img className="scene" src={p.cover} alt="" /> : f ? <Pic p={f} /> : <Scene k={p.art} /> }
+export function Cover({ p, mini }: { p: Plan; mini?: boolean }) { const f = bestPhoto(p); return p.cover ? <img className="scene" src={p.cover} alt="" loading={mini ? 'lazy' : undefined} /> : f && !(mini && f.art) ? <Pic p={f} /> : <Scene k={f?.art ?? p.art} mini={mini} /> }
 
 export const Bus = ({ flip = false }: { flip?: boolean }) => <g>
   <ellipse cy="1" rx="40" ry="6" fill="#0004" />

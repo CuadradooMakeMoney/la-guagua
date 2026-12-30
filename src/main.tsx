@@ -12,10 +12,11 @@ import type { Db, Look } from './types'
 import { Cover, World } from './art'
 import { Face } from './cara'
 import { faces } from './cloud'
-import { Answer, Avatar, Field, Seats, Sheet, go, nameOf, useHash } from './ui'
+import { Answer, Avatar, Field, Seats, go, nameOf, useHash } from './ui'
 import { Hero, IdeaForm, PlanForm, PlanPage, Plans, Poster, Starters, Vote } from './plans'
 import { Why, seenWhy } from './porque'
-import { Chapter, MapPage, Memories, QuoteForm, Recap, Stamps, addPhotos } from './memories'
+import { Add } from './anadir'
+import { Chapter, MapPage, Memories, Recap, Stamps } from './memories'
 import { Account, Gate } from './access'
 import { DRAW_MONTHS, MONTHS, act, canEdit, cloud, daysTo, fmt, going, isDone, lived, reset, toast, today, upcoming, useDb, useToast, visible, when } from './store'
 import { where, zoneOfMonth } from './geo'
@@ -58,12 +59,6 @@ function Profile({ d, why }: { d: Db; why: () => void }) {
     <h2>Instalar en el móvil</h2><p><b>iPhone:</b> en Safari, Compartir y «Añadir a pantalla de inicio».<br /><b>Android:</b> en Chrome, menú y «Instalar aplicación».</p>
     {cloud ? <Account d={d} /> : <><h2>Funciona en esta demo</h2><ul>{works.map(x => <li key={x}>{x}</li>)}</ul><h2>Todavía no</h2><ul>{not.map(x => <li key={x}>{x}</li>)}</ul>
     <button className="btn alt" onClick={() => { reset(); toast('Demo reiniciada'); go('') }}>Borrar mis pruebas y reiniciar</button></>}</>
-}
-function Add({ d, close, open }: { d: Db; close: () => void; open?: string }) {
-  const now = today(), all = visible(d).filter(p => p.state !== 'cancelado' && p.state !== 'borrador'), past = all.filter(p => isDone(p) || (p.date && p.date <= now)).sort((a, b) => b.date.localeCompare(a.date)), cand = [...past, ...all.filter(p => !past.includes(p)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'))], [pid, setPid] = useState(cand.find(x => x.id === open)?.id ?? cand[0]?.id), [q, setQ] = useState(false), p = cand.find(x => x.id === pid)
-  if (q && p) return <Sheet title="Frase célebre" onClose={close}><QuoteForm d={d} plan={p} done={() => { close(); go('plan/' + p.id) }} /></Sheet>
-  return <Sheet title="Añadir" onClose={close}><div className="adds">{p && <><label>Fotos<small>De cualquier plan</small><input type="file" accept="image/*" multiple onChange={async e => { await addPhotos(e.target.files, p.id, d.me); close(); go('plan/' + p.id) }} /></label><button onClick={() => setQ(true)}>Frase<small>Antes de que se olvide</small></button></>}<a href="#/idea" onClick={close}>Idea<small>En diez segundos</small></a><a href="#/nuevo" onClick={close}>Plan<small>Con fecha o sin ella</small></a></div>
-    {p && <Field label="Fotos y frases se guardan en"><select value={pid} onChange={e => setPid(e.target.value)}>{cand.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>}{!p && <p className="muted">Las fotos y las frases se guardan dentro de un plan. Crea el primero y aparecerán aquí.</p>}</Sheet>
 }
 // popover: así se ve también por encima de las ventanas modales
 const Toast = ({ t }: { t: string }) => <div className="toast" role="status" popover="manual" ref={e => { if (e && !e.matches(':popover-open')) e.showPopover() }}>{t}</div>
