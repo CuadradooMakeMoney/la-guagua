@@ -4,7 +4,7 @@ import { World } from './art'
 /** Por qué se llama así y cómo funciona, en cinco pantallas. */
 const PAGES: [string, number, string, string][] = [
   ['guagua', 70, 'La guagua somos nosotros', 'Tranquilidad: no hay que alquilar ninguna. Es una forma de decirlo. En un coche caben cinco; en una guagua cabemos todos, y va parando para recoger a cada uno.'],
-  ['dentro', 78, 'Cada mes conduce uno', 'Conducir es organizar el plan de ese mes: pensar el sitio, el día y cómo vamos. Los demás, a subirse. Así no tiran siempre los mismos.'],
+  ['dentro', 78, 'Cada mes conduce uno', 'Conducir es organizar el plan de ese mes: pensar el sitio, el día y cómo vamos. Los demás, a subirse. Así cada mes tiene el toque de alguien distinto.'],
   ['mapa', 45, 'Una isla, doce meses', 'Cada trimestre toca una zona de Tenerife, para llegar por fin a esos sitios a los que nunca vamos. Julio y agosto, vía libre.'],
   ['empujar', 80, 'Y si se atasca, empujamos', 'Es por y para nosotros, pero puede venir quien quiera. La condición es la misma para todos: echar una mano.'],
   ['vivac', 50, 'Lo vivido se queda aquí', 'Las fotos, las frases y lo mejor de cada día. Cuando acabe 2027, lo volvemos a recorrer entero.'],

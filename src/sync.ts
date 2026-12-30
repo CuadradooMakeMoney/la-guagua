@@ -20,7 +20,7 @@ const note = (c: Comment, on: Row): Row => ({ id: c.id, by: c.by, text: c.text, 
 
 export function flatten(d: Db): Tables {
   const t: Tables = Object.fromEntries(Object.keys(PK).map(k => [k, []]))
-  for (const m of d.members) t.members.push({ id: m.id, name: m.name, away: m.away })
+  for (const m of d.members) t.members.push({ id: m.id, name: m.name, away: m.away, avatar: m.photoPath ?? null })
   for (const [m, id] of Object.entries(d.drivers)) t.drivers.push({ year: YEAR, month: +m, member_id: id })
   for (const i of d.ideas) {
     t.ideas.push({ id: i.id, by: i.by, title: i.title, note: i.note, muni: i.muni, link: i.link, season: i.season })
@@ -41,7 +41,7 @@ export function unflatten(t: Tables, me: string): Db {
   const of = (k: string, col: string, v: unknown) => (t[k] as R[]).filter(r => r[col] === v), notes = (col: string, v: unknown): Comment[] => of('comments', col, v).map(c => ({ id: c.id, by: c.by, text: c.text }))
   return {
     me, view: 'hoy', drivers: Object.fromEntries(of('drivers', 'year', YEAR).map(r => [r.month, r.member_id])),
-    members: (t.members as R[]).map(m => ({ id: m.id, name: m.name, color: m.color, away: m.away, admin: m.is_admin, active: m.active, joined: !!m.user_id })),
+    members: (t.members as R[]).map(m => ({ id: m.id, name: m.name, color: m.color, away: m.away, admin: m.is_admin, active: m.active, joined: !!m.user_id, photoPath: m.avatar ?? undefined })),
     ideas: (t.ideas as R[]).map(i => ({ id: i.id, title: i.title, note: i.note, muni: i.muni, link: i.link, season: i.season, by: i.by, likes: of('idea_likes', 'idea_id', i.id).map(l => l.member_id), comments: notes('idea_id', i.id) })),
     plans: (t.plans as R[]).map((p): Plan => ({
       id: p.id, by: p.created_by, ideaId: p.idea_id ?? undefined, title: p.title, kind: p.kind, state: p.state, date: p.date ?? '', time: p.time, muni: p.muni, place: p.place, org: p.org, min: p.min, desc: p.descr, cost: p.cost, meet: p.meet, bring: p.bring, planB: p.plan_b, permit: p.permit, link: p.link, steps: p.steps, art: p.art, coverPath: p.cover_path ?? undefined,

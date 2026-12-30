@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Db, Plan } from './types'
 import { Bus, Cover, Island, Pic, World, bestPhoto } from './art'
-import { Avatar, Field, People, Sheet, nameOf } from './ui'
+import { Avatar, By, Field, People, Sheet, nameOf } from './ui'
 import { Comments, Hero, PlanRow } from './plans'
 import { act, canEdit, cloud, copy, download, fmt, going, lived, short, shrink, toast, turned, uid } from './store'
 import { MUNIS, at, locate, where } from './geo'
@@ -17,7 +17,7 @@ export function Memories({ d, play }: { d: Db; play: () => void }) {
     {t === 'cap' && l.length > 0 && l.length < 6 && <p className="como">Para traer un plan aquí, ábrelo y pulsa «Ya lo hemos hecho».</p>}
     {t === 'cap' && [...l].reverse().map(p => { const side = p.photos.filter(f => f.id !== (p.cover ? '' : bestPhoto(p)?.id)).slice(0, 2); return <a className={'tale n' + side.length} key={p.id} href={'#/plan/' + p.id}><div className="mosaic"><div><Cover p={p} /></div>{side.map(f => <div key={f.id}><Pic p={f} /></div>)}</div><h3>{p.title}</h3><p>{fmt(p.date)}. {where(p)}</p>{p.quotes[0] && <q>{p.quotes[0].text}</q>}</a> })}
     {t === 'fra' && l.length > 0 && !quotes.length && <div className="empty"><b>Nadie ha dicho nada memorable todavía</b><p>Las frases se apuntan dentro de cada plan.</p></div>}{t === 'fav' && l.length > 0 && !favs.length && <div className="empty"><b>Aquí van las mejores fotos de todos los planes</b><p>Abre cualquier foto, pulsa «Favorita» y aparecerá aquí para todo el grupo.</p></div>}
-    {t === 'fra' && quotes.map(({ q, p }) => <blockquote key={q.id}><p>{q.text}</p><footer>{nameOf(d, q.said)}, en <a href={'#/plan/' + p.id}>{p.title}</a></footer></blockquote>)}
+    {t === 'fra' && quotes.map(({ q, p }) => <blockquote key={q.id}><p>{q.text}</p><footer><By id={q.said} d={d}>{nameOf(d, q.said)}, en <a href={'#/plan/' + p.id}>{p.title}</a></By></footer></blockquote>)}
     {t === 'fav' && <div className="grid">{favs.map(({ f, p }) => <a key={f.id} href={'#/plan/' + p.id} aria-label={'Foto de ' + p.title}><Pic p={f} /></a>)}</div>}</div>
 }
 export async function addPhotos(files: FileList | null, planId: string, me: string) {
@@ -34,7 +34,7 @@ export function Moments({ p, d }: { p: Plan; d: Db }) {
   const [view, setView] = useState(-1), [q, setQ] = useState(false), upd = (f: (x: Plan) => void) => act(x => f(x.plans.find(y => y.id === p.id)!))
   return <div className="moments">
     <h2>Fotos</h2><div className={'grid album' + (p.photos.length ? '' : ' none')}>{p.photos.map((f, i) => <button key={f.id} onClick={() => setView(i)} aria-label={`Abrir foto ${i + 1}`}><Pic p={f} /></button>)}<label className="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Añadir fotos<input type="file" accept="image/*" multiple onChange={e => { void addPhotos(e.target.files, p.id, d.me); e.target.value = '' }} /></label></div>
-    <h2>Frases célebres</h2>{!p.quotes.length && <p className="muted">Lo que se dijo y no se puede olvidar.</p>}{p.quotes.map(x => <blockquote key={x.id}><p>{x.text}</p><footer>{nameOf(d, x.said)}{x.ctx && '. ' + x.ctx}{(x.by === d.me || x.said === d.me) && <button className="lnk" onClick={() => upd(y => { y.quotes = y.quotes.filter(z => z.id !== x.id) })}>Quitar</button>}</footer></blockquote>)}<button className="btn alt" onClick={() => setQ(true)}>Añadir una frase</button>
+    <h2>Frases célebres</h2>{!p.quotes.length && <p className="muted">Lo que se dijo y no se puede olvidar.</p>}{p.quotes.map(x => <blockquote key={x.id}><p>{x.text}</p><footer><By id={x.said} d={d}>{nameOf(d, x.said)}{x.ctx && '. ' + x.ctx}{(x.by === d.me || x.said === d.me) && <button className="lnk" onClick={() => upd(y => { y.quotes = y.quotes.filter(z => z.id !== x.id) })}>Quitar</button>}</By></footer></blockquote>)}<button className="btn alt" onClick={() => setQ(true)}>Añadir una frase</button>
     {q && <Sheet title="Frase célebre" onClose={() => setQ(false)}><QuoteForm d={d} plan={p} done={() => setQ(false)} /></Sheet>}
     {view >= 0 && p.photos[view] && <Viewer p={p} d={d} start={view} close={() => setView(-1)} />}</div>
 }
@@ -60,7 +60,7 @@ function Viewer({ p, d, start, close }: { p: Plan; d: Db; start: number; close: 
   const upd = (g: (x: typeof f) => void) => act(x => g(x.plans.find(y => y.id === p.id)!.photos.find(y => y.id === f.id)!)), on = f.fav.includes(d.me)
   const step = (n: number) => box.current?.children[Math.max(0, Math.min(p.photos.length - 1, i + n))]?.scrollIntoView({ behavior: 'smooth' })
   return <dialog className="viewer" ref={dlg} aria-label="Fotos" onCancel={e => { e.preventDefault(); close() }} onKeyDown={e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }}>
-    <header><span>{i + 1} de {p.photos.length}. De {nameOf(d, f.by)}</span><button onClick={close}>Cerrar</button></header>
+    <header><By id={f.by} d={d} s={28}>{i + 1} de {p.photos.length}. De {nameOf(d, f.by)}</By><button onClick={close}>Cerrar</button></header>
     <div className="roll" ref={box} onScroll={e => { const b = e.currentTarget; setI(Math.round(b.scrollLeft / b.clientWidth)) }}>{p.photos.map(x => <div key={x.id}><Pic p={x} /></div>)}</div>
     <footer><button aria-pressed={on} onClick={() => upd(x => { x.fav = on ? x.fav.filter(k => k !== d.me) : [...x.fav, d.me] })}>Favorita, {f.fav.length}</button><button onClick={() => setOpen(!open)} aria-expanded={open}>Comentar, {f.comments.length}</button>{f.src && <button onClick={async () => { try { download(`la-guagua-${p.date}-${i + 1}.jpg`, await (await fetch(f.src!)).blob()) } catch { toast('No se ha podido descargar') } }}>Descargar</button>}{f.by === d.me && f.src && f.fav.every(k => k === d.me) && f.comments.every(c => c.by === d.me) && <button disabled={busy} onClick={async () => { setBusy(true); try { const src = await turned(await (await fetch(f.src!)).blob()), path = cloud ? await upload(src, d.me) : undefined; act(x => { const y = x.plans.find(z => z.id === p.id)!, k = y.photos.findIndex(z => z.id === f.id); y.photos[k] = { ...f, id: uid(), src, path, comments: f.comments.map(c => ({ ...c, id: uid() })) }; if (f.path && y.coverPath === f.path && canEdit(y, x)) { y.coverPath = path; y.cover = src } }) } catch { toast('No se ha podido girar') } setBusy(false) }}>{busy ? 'Girando…' : 'Girar'}</button>}{f.by === d.me && <button onClick={() => { const last = p.photos.length === 1; act(x => { const y = x.plans.find(z => z.id === p.id)!; y.photos = y.photos.filter(z => z.id !== f.id) }); if (last) close(); else setI(Math.max(0, i - 1)) }}>Borrar</button>}</footer>
     {open && <Comments list={f.comments} d={d} add={t => upd(x => { x.comments.push({ id: uid(), by: d.me, text: t }) })} del={k => upd(x => { x.comments = x.comments.filter(c => c.id !== k) })} />}</dialog>

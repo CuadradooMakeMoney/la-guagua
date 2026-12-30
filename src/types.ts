@@ -5,7 +5,7 @@ export type Rsvp = 'si' | 'quiza' | 'no'
 export type Look = 'inicial' | 'volcan'
 export type SceneKey = 'drago' | 'mar' | 'monte' | 'teide' | 'pueblo' | 'noche' | 'kayak' | 'playa' | 'vivac' | 'carnaval' | 'guagua' | 'juntos'
 
-export interface Member { id: string; name: string; color: string; away: number[]; admin?: boolean; active?: boolean; joined?: boolean }
+export interface Member { id: string; name: string; color: string; away: number[]; admin?: boolean; active?: boolean; joined?: boolean; photo?: string; photoPath?: string }
 export interface Step { t: string; x: string }
 export interface Comment { id: string; by: string; text: string }
 export interface Photo { id: string; by: string; src?: string; path?: string; art?: SceneKey; fav: string[]; comments: Comment[] }

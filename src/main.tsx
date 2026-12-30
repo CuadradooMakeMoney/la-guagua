@@ -10,6 +10,8 @@ import './styles.css'
 import './mundo.css'
 import type { Db, Look } from './types'
 import { Cover, World } from './art'
+import { Face } from './cara'
+import { faces } from './cloud'
 import { Answer, Avatar, Field, Seats, Sheet, go, nameOf, useHash } from './ui'
 import { Hero, IdeaForm, PlanForm, PlanPage, Plans, Poster, Starters } from './plans'
 import { Why, seenWhy } from './porque'
@@ -31,7 +33,7 @@ function Home({ d, play, why }: { d: Db; play: () => void; why: () => void }) {
     {!p && d.view === 'hoy' && <Starters title="Empieza por aquí" />}
     {last.length > 0 && <><h2>Últimos recuerdos</h2><div className="reel">{last.map(x => <a key={x.id} href={'#/plan/' + x.id}><Cover p={x} /><div><b>{x.title}</b><span>{fmt(x.date, { day: 'numeric', month: 'long' })}</span></div></a>)}</div></>}
     <Route d={d} now={now.getFullYear() < 2027 ? 0 : m} />
-    {d.view === 'hoy' && <a className="turn" href="#/planes/ano"><World n="parada" y={22} /><div><span>{MONTHS[m - 1]}, zona {z.name.toLowerCase()}</span><b>{who ? `Conduce ${nameOf(d, who)}` : m === 7 || m === 8 ? 'Vía libre para todos' : 'Falta sortear quién conduce'}</b></div></a>}
+    {d.view === 'hoy' && <a className="turn" href="#/planes/ano"><World n="parada" y={22} /><div><span>{MONTHS[m - 1]}, zona {z.name.toLowerCase()}</span><b>{who ? `Conduce ${nameOf(d, who)}` : m === 7 || m === 8 ? 'Vía libre para todos' : 'Falta sortear quién conduce'}</b></div>{who && <Avatar m={d.members.find(q => q.id === who)} s={46} />}</a>}
     <button className="turn whycard" onClick={why}><World n="dentro" y={72} /><div><b>¿Por qué una guagua?</b><span>No, no vamos a alquilar ninguna. Te lo contamos en un minuto.</span></div></button></>
 }
 /** El año como una línea de guagua con doce paradas. */
@@ -46,7 +48,7 @@ const lookOf = (d: Db): Look => d.look === 'volcan' ? 'volcan' : 'inicial'
 function Profile({ d, why }: { d: Db; why: () => void }) {
   const i = d.members.findIndex(m => m.id === d.me), me = d.members[i], mine = lived(d).filter(p => going(p).includes(d.me)), month = Object.entries(d.drivers).find(([, v]) => v === d.me)?.[0]
   const works = ['Crear, editar y votar planes', 'Responder si vas y mínimo para salir', 'Sorteo con ausencias y cambio de meses', 'Ideas y convertirlas en plan', 'Fotos, frases y comentarios', 'Mapa, pasaporte y recapitulación'], not = ['Compartir entre móviles: cada uno ve lo suyo', 'Entrar con usuario y contraseña', 'Copias de seguridad y originales', 'Vídeos y exportar a MP4', 'Avisos']
-  return <><div className="me"><Avatar m={me} s={76} /><div><Field label="Tu nombre"><input defaultValue={me.name} maxLength={16} onBlur={e => { const v = e.target.value.trim(); if (v && v !== me.name) act(x => { x.members[i].name = v }) }} /></Field><p>{month ? `Conduces ${MONTHS[+month - 1].toLowerCase()}` : 'Aún sin mes asignado'}</p></div></div>
+  return <><div className="me"><Face me={me} on={!cloud || faces} /><div><Field label="Tu nombre"><input defaultValue={me.name} maxLength={16} onBlur={e => { const v = e.target.value.trim(); if (v && v !== me.name) act(x => { x.members[i].name = v }) }} /></Field><p>{month ? `Conduces ${MONTHS[+month - 1].toLowerCase()}` : 'Aún sin mes asignado'}</p></div></div>
     <h2>Tu pasaporte</h2>{mine.length ? <Stamps list={mine} /> : <p>Los sellos llegan con los planes que hagas.</p>}
     <h2>Meses que estás fuera</h2><div className="away solo"><div>{DRAW_MONTHS.map(k => <button key={k} aria-pressed={me.away.includes(k)} onClick={() => act(x => { const a = x.members[i].away; x.members[i].away = a.includes(k) ? a.filter(q => q !== k) : [...a, k].sort((p, q) => p - q) })}>{MONTHS[k - 1].slice(0, 3)}</button>)}</div></div>
     {!cloud && <><h2>Ver la demo en</h2><div className="answer"><button className="si" aria-pressed={d.view === 'hoy'} onClick={() => act(x => { x.view = 'hoy' })}>Hoy</button><button className="si" aria-pressed={d.view === 'final'} onClick={() => { act(x => { x.view = 'final' }); toast('Año completo de ejemplo'); go('') }}>Diciembre de 2027</button></div><p className="muted">La segunda llena la app con un año inventado para ver el mapa y la recapitulación.</p></>}
@@ -74,7 +76,10 @@ const ICON: Record<string, ReactNode> = {
 const Tab = ({ k, t, on }: { k: string; t: string; on: boolean }) => <a href={'#/' + k} className={'app-' + (k || 'inicio')} aria-current={on ? 'page' : undefined}><svg viewBox="0 0 40 40" aria-hidden="true">{ICON[k]}</svg><span>{t}</span></a>
 function App() {
   const h = useHash(), look = lookOf(useDb())
-  useEffect(() => { document.documentElement.dataset.look = look; document.querySelector('meta[name=theme-color]')?.setAttribute('content', LOOKS.find(l => l[0] === look)![2][0]) }, [look])
+  useEffect(() => { document.documentElement.dataset.look = look
+    const f = () => { document.querySelector('meta[name=theme-color]')?.setAttribute('content', LOOKS.find(l => l[0] === look)![2][0]) }
+    if (document.querySelector('.entrando')) addEventListener('guagua-dentro', f, { once: true }); else f()
+    return () => removeEventListener('guagua-dentro', f) }, [look])
   const t = useToast()
   useEffect(() => { if (!cloud) (window as { guaguaLista?: () => void }).guaguaLista?.() }, [])
   return <>{cloud ? <Gate hash={h}><Shell h={h} /></Gate> : <Shell h={h} />}{t && <Toast key={t} t={t} />}</>
@@ -98,6 +103,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready
     // guarda lo ya cargado, para que funcione sin conexión desde la primera visita
     const own = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin) && !u.endsWith('sw.js'))
-    await (await caches.open('guagua-v4')).addAll([...new Set(own)])
+    await (await caches.open('guagua-v5')).addAll([...new Set(own)])
   } catch { /* sin modo sin conexión */ }
 })

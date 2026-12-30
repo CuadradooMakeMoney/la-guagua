@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="entrando">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La Guagua</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0f4b3c">
+<meta name="theme-color" content="#a93560">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="La Guagua">
@@ -16,12 +16,15 @@
 <link rel="preload" as="image" href="./mundo/bus.webp">
 <style>
 body{margin:0;background:#0f4b3c}
-#intro{--w:min(100vw,560px);--llega:1.7s cubic-bezier(.2,.62,.3,1) both;--sale:1s cubic-bezier(.55,0,.8,.55) both;position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;color:#fff}
-#intro .marco{position:absolute;top:0;bottom:0;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);overflow:hidden}
-#intro .telon{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#e58d94,#f3b295 45%,#4b4045 74%,#2f2a2e)}
-#intro .pueblo{position:absolute;left:50%;bottom:0;width:max(calc(var(--w)*1.14),56.3vh);max-width:none;transform:translate(-50%)}
-#intro .telon:after{content:"";position:absolute;inset:0;background:linear-gradient(#a62a5bd9,#a62a5b00 42%)}
-#intro p{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 9vh);left:26px;right:26px;margin:0;font:600 18px/1.4 Barlow,system-ui,sans-serif;opacity:0;transition:opacity .3s}#intro.va p,#intro.quieta p{opacity:1}
+/* Mientras entra la guagua no se ve nada de la app, y lo que sobre de pantalla es calle, no verde. */
+.entrando,.entrando body{background:#2b2a2f!important;overflow:hidden}.entrando #root{visibility:hidden}
+#intro{--w:min(100vw,560px);--llega:1.7s cubic-bezier(.2,.62,.3,1) both;--sale:1s cubic-bezier(.55,0,.8,.55) both;position:fixed;inset:0;z-index:100;overflow-x:clip;cursor:pointer;color:#fff}
+#intro .marco{position:absolute;top:0;bottom:0;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);overflow-x:clip}
+/* baja 200 px de más: el iPhone a veces mide la pantalla más corta de lo que es */
+#intro .telon{position:absolute;inset:0 0 -200px;overflow:hidden;background:linear-gradient(#e58d94,#f3b295 40%,#4b4045 64%,#2b2a2f 82%)}
+#intro .pueblo{position:absolute;left:50%;bottom:200px;width:max(calc(var(--w)*1.14),56.3vh);height:auto;max-width:none;transform:translate(-50%)}
+#intro .telon:after{content:"";position:absolute;inset:0;background:linear-gradient(#a62a5bd9,#a62a5b00 36%),linear-gradient(#2b2a2f00 calc(100% - 300px),#2b2a2f calc(100% - 201px))}
+#intro p{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 9vh);left:26px;right:26px;margin:0;font:600 18px/1.4 Barlow,system-ui,sans-serif;opacity:0;transition:opacity .3s}#intro.letra p{opacity:1}
 #intro b{display:block;font:700 calc(var(--w)*.236)/.88 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin-bottom:12px;white-space:nowrap}
 #intro .bus{position:absolute;left:4%;bottom:13.5%;width:92%;transform:translateX(-125%)}
 #intro .bus:before{content:"";position:absolute;left:3%;right:2%;bottom:-3%;height:9%;border-radius:50%;background:#140a10;filter:blur(9px);opacity:.75}
@@ -47,15 +50,26 @@ body{margin:0;background:#0f4b3c}
 <script>
 // Entrada: la guagua llega, para a recoger y, al arrancar, se lleva el telón y deja la app a la vista. Un toque la salta.
 (function(){
-  var box=document.getElementById('intro'),calma=matchMedia('(prefers-reduced-motion:reduce)').matches,listo=0,fin=0,ido=0,corta=0,rodando=0,vista
-  function sigue(){if(ido||!listo||!fin)return;ido=1;box.classList.add(corta?'corta':'fuera');setTimeout(function(){box.remove();dispatchEvent(new Event('guagua-dentro'))},corta?260:1010)}
+  var box=document.getElementById('intro'),calma=matchMedia('(prefers-reduced-motion:reduce)').matches,listo=0,fin=0,ido=0,corta=0,rodando=0,fuera=0,vista
+  function sigue(){
+    if(ido||!listo||!fin)return;ido=1
+    // en la primera visita espera un poco a la foto de portada, para no abrir a medio cargar
+    var h=document.querySelector('#root img');if(corta||!h||h.complete)return sale()
+    h.addEventListener('load',sale);h.addEventListener('error',sale);setTimeout(sale,2500)
+  }
+  function sale(){if(fuera)return;fuera=1;document.documentElement.classList.remove('entrando');box.classList.add(corta?'corta':'fuera');setTimeout(function(){box.remove();dispatchEvent(new Event('guagua-dentro'))},corta?260:1010)}
   function acaba(){fin=1;sigue()}
   function rueda(){if(rodando)return;rodando=1;box.classList.add('va');setTimeout(acaba,2300)}
   window.guaguaLista=function(){listo=1;sigue()}
-  box.onclick=function(){corta=1;acaba()}
-  try{vista=!/[?&]demo/.test(location.search)&&sessionStorage.getItem('guagua-entrada');sessionStorage.setItem('guagua-entrada','1')}catch(e){}
-  if(vista||calma){corta=1;box.classList.add('quieta');setTimeout(acaba,vista?350:900)}
-  else{Promise.all([].map.call(box.querySelectorAll('img'),function(i){return i.decode()}).concat(document.fonts.load('700 9px "Barlow Condensed"'),document.fonts.load('600 9px Barlow'))).then(rueda,rueda);setTimeout(rueda,3000)}
+  box.onclick=function(){corta=1;if(ido)sale();else acaba()}
+  // Si se abrió hace nada, la guagua ya está en la parada: solo arranca
+  try{vista=!/[?&]demo/.test(location.search)&&Date.now()-localStorage.getItem('guagua-entrada')<12e5;localStorage.setItem('guagua-entrada',Date.now())}catch(e){}
+  function letra(){box.classList.add('letra')}
+  Promise.all([document.fonts.load('700 9px "Barlow Condensed"'),document.fonts.load('600 9px Barlow')]).then(letra,letra);setTimeout(letra,1500)
+  var fotos=Promise.all([].map.call(box.querySelectorAll('img'),function(i){return i.decode()}))
+  if(calma){corta=1;box.classList.add('quieta');setTimeout(acaba,900)}
+  else if(vista){box.classList.add('quieta');var pronto=function(){setTimeout(acaba,250)};fotos.then(pronto,pronto);setTimeout(acaba,1500)}
+  else{fotos.then(rueda,rueda);setTimeout(rueda,3000)}
   setTimeout(function(){listo=1;acaba()},15000)
 })()
 </script>

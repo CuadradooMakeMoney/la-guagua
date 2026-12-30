@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Db, Idea, Kind, Plan, SceneKey, State } from './types'
 import { Cover, Pic, Scene, WORLD, World, guess } from './art'
-import { Answer, Avatar, Field, Seats, Sheet, go, nameOf } from './ui'
+import { Answer, Avatar, By, Field, Seats, Sheet, go, nameOf } from './ui'
 import { DRAW_MONTHS, KIND, MONTHS, STATE, act, calendar, canDraw, canEdit, cloud, copy, daysTo, draw, fmt, going, isDone, settle, short, shrink, summary, toast, uid, upcoming, visible } from './store'
 import { MUNIS, ZONES, locate, where, zoneOfMonth } from './geo'
 import { blank } from './seed'
@@ -69,13 +69,13 @@ function Ideas({ d }: { d: Db }) {
 const safe = (u: string) => /^https?:\/\//i.test(u) ? u : ''
 function IdeaCard({ i, d, open, toggle }: { i: Idea; d: Db; open: boolean; toggle: () => void }) {
   const plan = d.plans.find(p => p.ideaId === i.id), on = i.likes.includes(d.me), upd = (f: (q: Idea) => void) => act(x => f(x.ideas.find(q => q.id === i.id)!))
-  return <article className="idea"><h3>{i.title}</h3>{i.note && <p>{i.note}</p>}<small>{[i.muni, i.season && 'Época: ' + i.season.toLowerCase(), 'De ' + nameOf(d, i.by)].filter(Boolean).join('. ')}</small>
+  return <article className="idea"><h3>{i.title}</h3>{i.note && <p>{i.note}</p>}<small><By id={i.by} d={d} s={24}>{['De ' + nameOf(d, i.by), i.muni, i.season && 'Época: ' + i.season.toLowerCase()].filter(Boolean).join('. ')}</By></small>
     {safe(i.link) && <a className="lnk" href={safe(i.link)} target="_blank" rel="noreferrer">Abrir enlace</a>}
     <div className="acts"><button aria-pressed={on} onClick={() => upd(q => { q.likes = on ? q.likes.filter(k => k !== d.me) : [...q.likes, d.me] })}>Me apunto, {i.likes.length}</button><button aria-expanded={open} onClick={toggle}>Comentar, {i.comments.length}</button>{plan ? <a href={'#/plan/' + plan.id}>Ver plan</a> : <a href={'#/nuevo/' + i.id}>Hacerla plan</a>}{i.by === d.me && <button onClick={() => { act(x => { x.ideas = x.ideas.filter(q => q.id !== i.id) }); toast('Idea quitada') }}>Quitar</button>}</div>
     {open && <Comments list={i.comments} d={d} add={t => upd(q => { q.comments.push({ id: uid(), by: d.me, text: t }) })} del={k => upd(q => { q.comments = q.comments.filter(c => c.id !== k) })} />}</article>
 }
 export function Comments({ list, d, add, del, label = 'Escribe un comentario' }: { list: { id: string; by: string; text: string }[]; d: Db; add: (t: string) => void; del: (id: string) => void; label?: string }) {
-  return <div className="com">{list.map(c => <p key={c.id}><b>{nameOf(d, c.by)}</b> {c.text}{c.by === d.me && <button className="lnk" onClick={() => del(c.id)}>Quitar</button>}</p>)}<form onSubmit={e => { e.preventDefault(); const f = e.currentTarget, t = String(new FormData(f).get('t')).trim(); if (t) { add(t); f.reset() } }}><input name="t" aria-label={label} placeholder={label} maxLength={280} /><button>Enviar</button></form></div>
+  return <div className="com">{list.map(c => <div className="say1" key={c.id}><Avatar m={d.members.find(m => m.id === c.by)} s={36} /><p><b>{nameOf(d, c.by)}</b> {c.text}{c.by === d.me && <button className="lnk" onClick={() => del(c.id)}>Quitar</button>}</p></div>)}<form onSubmit={e => { e.preventDefault(); const f = e.currentTarget, t = String(new FormData(f).get('t')).trim(); if (t) { add(t); f.reset() } }}><input name="t" aria-label={label} placeholder={label} maxLength={280} /><button>Enviar</button></form></div>
 }
 export function IdeaForm({ d }: { d: Db }) {
   return <form className="form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget), g = (k: string) => String(f.get(k) ?? '').trim(); if (act(x => { x.ideas.push({ id: uid(), title: g('title'), note: g('note'), muni: g('muni'), link: g('link'), season: g('season'), by: d.me, likes: [d.me], comments: [] }) })) { toast('Idea guardada'); go('planes/ideas') } }}>

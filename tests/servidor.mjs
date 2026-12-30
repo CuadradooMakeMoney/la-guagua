@@ -11,6 +11,7 @@ import { prepare } from './local.mjs'
 const [, , dir, port = '5399'] = process.argv, db = new PGlite(), pass = new Map(), files = new Map()
 await prepare(db)
 const out = await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8')), code = Object.values(out.at(-1).rows[0])[0]
+if (process.env.SIN_CARA) await db.exec('alter table public.members drop column avatar') // como la base de datos antes de fotos-perfil.sql
 const id = c => '"' + c.replaceAll('"', '') + '"', b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')
 const uidOf = r => { try { return JSON.parse(Buffer.from((r.headers.authorization ?? '').split(' ')[1].split('.')[1], 'base64url')).sub ?? '' } catch { return '' } }
 const as = (uid, sql, p) => db.transaction(async t => { await t.exec(`set local role ${uid ? 'authenticated' : 'anon'}; select set_config('test.uid','${uid}',true)`); return (await t.query(sql, p)).rows })

@@ -23,7 +23,7 @@ const run = async (who, ops) => { let n = 0; for (const o of ops) n += await as(
   if (o.type === 'delete') return (await q(`delete from ${o.table} where ${w(0)} returning 1`, Object.values(o.key))).rows.length
   return (await q(`update ${o.table} set ${cols.map((c, i) => `${c}=$${i + 1}`)} where ${w(cols.length)} returning 1`, [...cols.map(c => c === 'steps' ? JSON.stringify(o.row[c]) : val(o.row[c])), ...Object.values(o.key)])).rows.length
 }); return n }
-const load = who => as(who, async () => { const t = {}; for (const k of Object.keys(PK)) t[k] = (await q(`select ${k === 'members' ? 'id,user_id,name,color,away,is_admin,active' : k === 'plans' || k === 'date_options' || k === 'votes' ? '*, date::text as date' : '*'} from ${k}`)).rows; return unflatten(t, who.id) })
+const load = who => as(who, async () => { const t = {}; for (const k of Object.keys(PK)) t[k] = (await q(`select ${k === 'members' ? 'id,user_id,name,color,away,is_admin,active,avatar' : k === 'plans' || k === 'date_options' || k === 'votes' ? '*, date::text as date' : '*'} from ${k}`)).rows; return unflatten(t, who.id) })
 const plan = (by, x = {}) => ({ id: uuid(), by, title: 'Prueba', kind: 'mensual', state: 'planificando', date: '2027-01-23', time: '', muni: 'Arico', place: '', org: [by], min: 2, desc: '', cost: '', meet: '', bring: '', planB: '', permit: '', link: '', steps: [{ t: '09:00', x: 'Salida' }], art: 'mar', rsvp: {}, votes: [], photos: [], quotes: [], best: [], ...x })
 const change = async (who, f) => { const a = await load(who), b = structuredClone(a); f(b); const ops = diff(a, b); return { n: await run(who, ops), ops } }
 
@@ -91,4 +91,9 @@ test('retirar acceso corta todo, y una invitación nueva conserva sus cosas', as
   await as(ana, () => q('select set_access($1,false)', [ceo.id])); assert.equal((await load(ceo)).plans.length, 0); await denied(change(ceo, d => { d.ideas.push({ id: uuid(), title: 'x', note: '', muni: '', link: '', season: '', by: ceo.id, likes: [], comments: [] }) }))
   const t = await as(ana, async () => (await q('select create_invite($1) c', [ceo.id])).rows[0].c), old = ceo.uid, n = await signup(t)
   assert.equal(n.id, ceo.id); assert.ok((await load(n)).plans.length > 0); assert.equal((await load({ uid: old, id: ceo.id })).plans.length, 0)
+})
+test('foto de perfil: cada cual la suya, y solo de su carpeta', async () => {
+  assert.equal((await change(bea, d => { d.members.find(m => m.id === bea.id).photoPath = `${bea.id}/cara.jpg` })).n, 1)
+  assert.equal((await change(bea, d => { d.members.find(m => m.id === ana.id).photoPath = `${ana.id}/x.jpg` })).n, 0)
+  await denied(change(bea, d => { d.members.find(m => m.id === bea.id).photoPath = `${ana.id}/cara.jpg` }))
 })

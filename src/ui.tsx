@@ -4,8 +4,10 @@ import { act, going, settle, toast } from './store'
 
 export const useHash = () => { const [h, s] = useState(location.hash.slice(2)); useEffect(() => { const f = () => { s(location.hash.slice(2)); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []); return h }
 export const go = (h: string) => { location.hash = '/' + h }
-export const Avatar = ({ m, s = 34 }: { m?: Member; s?: number }) => <span className="av" title={m?.name} style={{ background: m?.color ?? '#888', width: s, height: s, fontSize: s * .4 }}>{(m?.name ?? '?').slice(0, 2)}</span>
+export const Avatar = ({ m, s = 34 }: { m?: Member; s?: number }) => <span className="av" title={m?.name} style={{ background: m?.color ?? '#888', width: s, height: s, fontSize: s * .4 }}>{(m?.name ?? '?').slice(0, 2)}{m?.photo && <img key={m.photo} src={m.photo} alt="" onError={e => { e.currentTarget.hidden = true }} />}</span>
 export const People = ({ ids, d }: { ids: string[]; d: Db }) => <span className="people">{ids.slice(0, 10).map(i => <Avatar key={i} m={d.members.find(m => m.id === i)} s={30} />)}</span>
+/** Cara y texto en línea: quién dice o hace algo. */
+export const By = ({ id, d, s = 26, children }: { id: string; d: Db; s?: number; children: ReactNode }) => <span className="by"><Avatar m={d.members.find(m => m.id === id)} s={s} /><span>{children}</span></span>
 export const nameOf = (d: Db, id: string) => d.members.find(m => m.id === id)?.name ?? 'Alguien'
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {

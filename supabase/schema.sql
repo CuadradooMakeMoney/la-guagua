@@ -11,6 +11,7 @@ create table public.members (
   is_admin boolean not null default false,
   active boolean not null default true,
   position int not null,
+  avatar text check (avatar is null or avatar like id::text || '/%'),
   invite_hash text unique,
   invite_until timestamptz
 );
@@ -135,8 +136,8 @@ do $$ declare t text; begin
   end loop;
 end $$;
 -- invite_hash no se puede leer, y nadie se hace administrador editando su ficha
-grant select (id, user_id, name, color, away, is_admin, active, position) on public.members to authenticated;
-grant update (name, away) on public.members to authenticated;
+grant select (id, user_id, name, color, away, is_admin, active, position, avatar) on public.members to authenticated;
+grant update (name, away, avatar) on public.members to authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.me(), public.am_admin(), public.can_edit(uuid), public.can_see(uuid), public.create_invite(uuid), public.set_access(uuid, boolean), public.set_admin(uuid, boolean) to authenticated;
 grant execute on function public.check_invite(text) to anon, authenticated;
