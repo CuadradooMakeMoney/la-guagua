@@ -21,8 +21,8 @@ body{margin:0;background:#0f4b3c}
 #intro .telon{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#e58d94,#f3b295 45%,#4b4045 74%,#2f2a2e)}
 #intro .pueblo{position:absolute;left:50%;bottom:0;width:max(calc(var(--w)*1.14),56.3vh);max-width:none;transform:translate(-50%)}
 #intro .telon:after{content:"";position:absolute;inset:0;background:linear-gradient(#a62a5bd9,#a62a5b00 42%)}
-#intro p{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 9vh);left:26px;right:26px;margin:0;font:600 18px/1.4 Barlow,system-ui,sans-serif}
-#intro b{display:block;font:700 calc(var(--w)*.236)/.88 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin-bottom:12px}
+#intro p{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 9vh);left:26px;right:26px;margin:0;font:600 18px/1.4 Barlow,system-ui,sans-serif;opacity:0;transition:opacity .3s}#intro.va p,#intro.quieta p{opacity:1}
+#intro b{display:block;font:700 calc(var(--w)*.236)/.88 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin-bottom:12px;white-space:nowrap}
 #intro .bus{position:absolute;left:4%;bottom:13.5%;width:92%;transform:translateX(-125%)}
 #intro .bus:before{content:"";position:absolute;left:3%;right:2%;bottom:-3%;height:9%;border-radius:50%;background:#140a10;filter:blur(9px);opacity:.75}
 #intro .caja{position:relative;transform-origin:76% 90%}
@@ -55,7 +55,7 @@ body{margin:0;background:#0f4b3c}
   box.onclick=function(){corta=1;acaba()}
   try{vista=!/[?&]demo/.test(location.search)&&sessionStorage.getItem('guagua-entrada');sessionStorage.setItem('guagua-entrada','1')}catch(e){}
   if(vista||calma){corta=1;box.classList.add('quieta');setTimeout(acaba,vista?350:900)}
-  else{Promise.all([].map.call(box.querySelectorAll('img'),function(i){return i.decode()})).then(rueda,rueda);setTimeout(rueda,3000)}
+  else{Promise.all([].map.call(box.querySelectorAll('img'),function(i){return i.decode()}).concat(document.fonts.load('700 9px "Barlow Condensed"'),document.fonts.load('600 9px Barlow'))).then(rueda,rueda);setTimeout(rueda,3000)}
   setTimeout(function(){listo=1;acaba()},15000)
 })()
 </script>
